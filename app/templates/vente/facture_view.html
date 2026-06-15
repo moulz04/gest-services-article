@@ -1,0 +1,286 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Facture {{ vente.numero_facture }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Styling pour l'écran */
+    body {
+        background-color: #f8f9fa;
+    }
+    
+    .invoice-wrapper {
+        display: flex;
+        justify-content: center;
+        padding: 2rem 0;
+    }
+    
+    .invoice-paper {
+        background: white;
+        width: 210mm; /* A4 width */
+        min-height: 297mm; /* A4 height */
+        padding: 20mm;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        border-radius: 8px;
+        position: relative;
+    }
+    
+    .invoice-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+        border-bottom: 1px solid #667eea;
+        padding-bottom: 1rem;
+    }
+    
+    .invoice-title {
+        color: #667eea;
+        font-size: 2rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        text-align: right;
+    }
+    
+    .invoice-table {
+        width: 100%;
+        margin-bottom: 2rem;
+        border-collapse: collapse;
+    }
+    
+    .invoice-table th {
+        background-color: #667eea;
+        color: white;
+        padding: 12px;
+        font-weight: bold;
+        text-align: left;
+    }
+    
+    .invoice-table th.text-center { text-align: center; }
+    .invoice-table th.text-end { text-align: right; }
+    
+    .invoice-table td {
+        padding: 10px 12px;
+        border: 1px solid #dee2e6;
+    }
+    
+    .invoice-table tbody tr:nth-of-type(even) {
+        background-color: #f8f9fa;
+    }
+    
+    .invoice-total {
+        font-size: 1.5rem;
+        font-weight: 800;
+        text-align: right;
+        margin-top: 2rem;
+        color: #333;
+    }
+
+    .footer-note {
+        text-align: center;
+        margin-top: 4rem;
+        font-size: 0.85rem;
+        color: #6c757d;
+        font-style: italic;
+    }
+
+    /* Styling pour l'impression */
+    @media print {
+        body {
+            background-color: white !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        
+        .no-print {
+            display: none !important;
+        }
+        
+        .invoice-wrapper {
+            padding: 0;
+            display: block;
+        }
+        
+        .invoice-paper {
+            width: 100%;
+            min-height: auto;
+            padding: 0;
+            box-shadow: none;
+            border-radius: 0;
+        }
+
+        /* Supprimer les marges ajoutées par le navigateur */
+        @page {
+            margin: 10mm;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <!-- Barre d'actions (masquée à l'impression) -->
+    <div class="no-print d-flex justify-content-between align-items-center mb-4 bg-white p-3 rounded-4 shadow-sm border border-light">
+        <a href="{{ retour_url }}" class="btn btn-light border shadow-sm px-4 fw-bold">
+            <i class="fas fa-arrow-left me-2 text-primary"></i> Retour
+        </a>
+        
+        <div class="d-flex gap-2">
+            <a href="{{ whatsapp_url | safe }}" target="_blank" class="btn btn-success px-4 fw-bold shadow-sm" style="background-color: #25D366; border-color: #25D366;">
+                <i class="fab fa-whatsapp me-2"></i> WhatsApp
+            </a>
+            <button onclick="window.print()" class="btn btn-primary px-4 fw-bold shadow-sm">
+                <i class="fas fa-print me-2"></i> Imprimer
+            </button>
+            <a href="{{ url_for('vente.telecharger_facture', vente_id=vente.id) }}?download=1" class="btn btn-secondary px-4 fw-bold shadow-sm d-none d-md-inline-flex align-items-center gap-2">
+                <i class="fas fa-download"></i> Télécharger PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- Facture HTML (Le rendu A4) -->
+    <div class="invoice-wrapper">
+        <div class="invoice-paper">
+            <div class="invoice-header">
+                <div class="d-flex gap-3">
+                    {% if entreprise and entreprise.logo_path %}
+                        <img src="{{ url_for('static', filename=entreprise.logo_path.replace('static/', '')) }}" alt="Logo" style="max-width: 100px; max-height: 80px; object-fit: contain;">
+                    {% endif %}
+                    <div>
+                        <h3 class="fw-bold mb-1">{{ (entreprise.nom if entreprise else "GestionBois") | upper }}</h3>
+                        {% if entreprise %}
+                            <div class="text-muted" style="font-size: 0.9rem;">
+                                {% if entreprise.adresse %}<div>{{ entreprise.adresse }}</div>{% endif %}
+                                {% if entreprise.telephone %}<div>Tél: {{ entreprise.telephone }}</div>{% endif %}
+                                {% if entreprise.email %}<div>Email: {{ entreprise.email }}</div>{% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="invoice-title">FACTURE</div>
+                    <div style="font-size: 0.95rem; margin-top: 8px;">
+                        <strong>N°:</strong> {{ vente.numero_facture }}<br>
+                        <strong>Date:</strong> {{ vente.date_vente.strftime('%d/%m/%Y') }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <h5 class="fw-bold mb-2">Client:</h5>
+                <div class="ps-2 border-start border-3 border-primary" style="font-size: 0.95rem;">
+                    {% if vente.client %}
+                        <div class="fw-bold">{{ vente.client.nom }}</div>
+                        {% if vente.client.telephone %}<div>Tél: {{ vente.client.telephone }}</div>{% endif %}
+                        {% if vente.client.adresse %}<div>{{ vente.client.adresse }}</div>{% endif %}
+                    {% else %}
+                        <div>Client occasionnel</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <table class="invoice-table">
+                <thead>
+                    <tr>
+                        <th>Article</th>
+                        <th class="text-center">Qté</th>
+                        <th class="text-end">Prix unitaire</th>
+                        <th class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set ns = namespace(total_brut=0, total_remises=0) %}
+                    {% for ligne in vente.lignes %}
+                    {% set original_prix = ligne.prix_vente_original if ligne.prix_vente_original != None else ligne.article.prix_vente %}
+                    {% set remise_unitaire = original_prix - ligne.prix_unitaire %}
+                    {% set ns.total_brut = ns.total_brut + (original_prix * ligne.quantite) %}
+                    {% if remise_unitaire > 0 %}
+                        {% set ns.total_remises = ns.total_remises + (remise_unitaire * ligne.quantite) %}
+                    {% endif %}
+                    <tr>
+                        <td>
+                            {{ ligne.article.nom }}{% if ligne.article.type_article == 'service' %} <span class="text-muted">(Service)</span>{% endif %}
+                            {% if remise_unitaire > 0 %}
+                            <div class="text-danger small" style="font-size: 0.8rem;">
+                                <i>Remise: -{{ remise_unitaire|format_currency }} (Orig: {{ original_prix|format_currency }})</i>
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">{{ ligne.quantite }}</td>
+                        <td class="text-end">{{ ligne.prix_unitaire|format_currency }}</td>
+                        <td class="text-end fw-bold">{{ ligne.sous_total|format_currency }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% if ns.total_remises > 0 %}
+            <div class="text-end text-muted" style="font-size: 0.95rem; margin-top: 1.5rem;">
+                Total Brut: {{ ns.total_brut|format_currency }}
+            </div>
+            <div class="text-end text-danger" style="font-size: 0.95rem;">
+                <i>Remise: -{{ ns.total_remises|format_currency }}</i>
+            </div>
+            {% if vente.montant_taxe and vente.montant_taxe > 0 %}
+            <div class="text-end text-muted" style="font-size: 0.95rem; margin-top: 0.3rem;">
+                Sous-total HT: {{ vente.total_ht|format_currency }}
+            </div>
+            <div class="text-end" style="font-size: 0.95rem; color: #ca8a04;">
+                <i>TVA ({{ vente.taux_taxe_applique }}%): +{{ vente.montant_taxe|format_currency }}</i>
+            </div>
+            <div class="invoice-total" style="margin-top: 0.5rem;">
+                TOTAL TTC: {{ vente.total_ttc|format_currency }}
+            </div>
+            {% else %}
+            <div class="invoice-total" style="margin-top: 0.5rem;">
+                TOTAL NET: {{ vente.total_ttc|format_currency }}
+            </div>
+            {% endif %}
+            {% else %}
+            {% if vente.montant_taxe and vente.montant_taxe > 0 %}
+            <div class="text-end text-muted" style="font-size: 0.95rem; margin-top: 1.5rem;">
+                Sous-total HT: {{ vente.total_ht|format_currency }}
+            </div>
+            <div class="text-end" style="font-size: 0.95rem; color: #ca8a04;">
+                <i>TVA ({{ vente.taux_taxe_applique }}%): +{{ vente.montant_taxe|format_currency }}</i>
+            </div>
+            <div class="invoice-total" style="margin-top: 0.5rem;">
+                TOTAL TTC: {{ vente.total_ttc|format_currency }}
+            </div>
+            {% else %}
+            <div class="invoice-total">
+                TOTAL: {{ vente.total_ttc|format_currency }}
+            </div>
+            {% endif %}
+            {% endif %}
+
+            <div class="mt-4" style="font-size: 0.95rem;">
+                <strong>Mode de paiement:</strong> {{ vente.mode_paiement|replace('_', ' ')|title }}
+            </div>
+
+            {% if vente.montant_pret and vente.montant_pret > 0 %}
+            <div class="mt-3 p-3 rounded-3" style="background-color: #fff3cd; border-left: 4px solid #ffc107;">
+                <strong style="color: #856404;">⚠️ Solde restant à régler :</strong>
+                <span style="font-size: 1.15rem; font-weight: 800; color: #c0392b;">
+                    {{ vente.montant_pret|format_currency }}
+                </span>
+            </div>
+            {% endif %}
+
+            <div class="footer-note">
+                {% if entreprise and entreprise.note_pied_page %}
+                    {% for line in entreprise.note_pied_page.split('\n') %}
+                        <div>{{ line }}</div>
+                    {% endfor %}
+                {% else %}
+                    <div>Merci pour votre confiance !</div>
+                {% endif %}
+                
+                {% if entreprise and entreprise.site_web %}
+                    <div class="mt-2 text-primary">{{ entreprise.site_web }}</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

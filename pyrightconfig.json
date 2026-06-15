@@ -1,0 +1,12 @@
+{
+  "reportCallIssue": "none",
+  "reportArgumentType": "none",
+  "reportUnknownMemberType": "none",
+  "typeCheckingMode": "basic",
+  "reportGeneralTypeIssues": "none",
+  "reportUndefinedVariable": "warning",
+  "reportMissingImports": "warning",
+  "reportOperatorIssue": "none",
+  "reportAttributeAccessIssue": "none",
+  "reportDeprecated": "none"
+}

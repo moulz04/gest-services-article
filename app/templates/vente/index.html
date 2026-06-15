@@ -1,0 +1,1661 @@
+{% extends "layouts/base.html" %}
+
+{% block container_class %}container-fluid p-0{% endblock %}
+
+{% block title %}Ventes - GesByMoulz{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Plein écran et masquage nav globale */
+    body { padding-bottom: 0 !important; overflow: hidden; }
+    .navbar, .mobile-nav, header.d-lg-none { display: none !important; }
+
+    /* Layout Panier Gauche / Catalogue Droite */
+    .vente-container {
+        display: flex;
+        height: 100vh;
+        width: 100vw;
+    }
+
+    .cart-section {
+        width: 350px;
+        min-width: 350px;
+        background: whitesmoke;
+        height: 100vh;
+        border-right: 1px solid var(--border-glass);
+        display: flex;
+        flex-direction: column;
+        z-index: 1000;
+        box-shadow: 10px 0 30px rgba(0,0,0,0.05);
+    }
+
+    .catalogue-section {
+        flex-grow: 1;
+        height: 100vh;
+        overflow-y: auto;
+        padding: 2rem;
+        background: var(--bg-main);
+    }
+
+    /* Catégories */
+    .category-scroll {
+        display: flex;
+        overflow-x: auto;
+        padding-bottom: 10px;
+        gap: 0.75rem;
+        scrollbar-width: none;
+    }
+    .category-scroll::-webkit-scrollbar { display: none; }
+
+    .category-btn {
+        flex: 0 0 auto;
+        border-radius: 1rem;
+        padding: 0.5rem 1.25rem;
+        background: whitesmoke;
+        border: 2px solid #000;
+        white-space: nowrap;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+
+    .article-item {
+        transition: opacity 0.3s ease;
+    }
+
+    .article-item .card {
+        border: 2px solid #1a1a1a !important;
+        border-radius: 12px !important;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+        cursor: pointer;
+    }
+
+    .article-item .card:hover {
+        border-color: #000000 !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18) !important;
+        transform: translateY(-2px);
+    }
+
+    /* Context Menu Styles */
+    #articleContextMenu {
+        position: fixed;
+        z-index: 1050;
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        padding: 8px 0;
+        min-width: 180px;
+        display: none;
+    }
+    #articleContextMenu .dropdown-item {
+        padding: 8px 16px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    #articleContextMenu .dropdown-item:hover {
+        background-color: #f8f9fa;
+    }
+
+    .category-btn.active {
+        background: var(--primary-gradient);
+        color: whitesmoke;
+        border-color: #000;
+        box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+    }
+
+    /* Menu Burger */
+    .burger-menu {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1060;
+    }
+
+    .burger-btn {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: var(--primary-gradient);
+        color: whitesmoke;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: var(--shadow-premium);
+        cursor: pointer;
+    }
+
+    /* Mobile overrides */
+    @media (max-width: 991px) {
+        .vente-container { display: block; }
+        .cart-section {
+            display: none !important;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100% !important;
+            min-width: 100% !important;
+            z-index: 1100;
+        }
+        .cart-section.show { display: flex !important; }
+        .catalogue-section { padding: 1rem; height: calc(100vh - 0px); }
+    }
+
+    #toast-container {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .cart-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        background: var(--danger);
+        color: whitesmoke;
+        border-radius: 50%;
+        width: 22px;
+        height: 22px;
+        font-size: 0.7rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid whitesmoke;
+    }
+
+    .x-small { font-size: 0.75rem !important; }
+    .cart-item-row { margin-bottom: 0.75rem !important; }
+    #cartItems::-webkit-scrollbar { width: 4px; }
+    #cartItems::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Menu Burger -->
+<div class="burger-menu">
+    <div class="dropdown">
+        <button class="burger-btn" type="button" data-bs-toggle="dropdown">
+            <i class="fas fa-bars fa-lg"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2 mt-2">
+            <li><a class="dropdown-item py-2 px-3 rounded-3" href="{{ url_for('vente.index') }}"><i class="fas fa-shopping-cart me-2 text-primary"></i> Vente</a></li>
+            <li><a class="dropdown-item py-2 px-3 rounded-3" href="{{ url_for('vente.liste_prets') }}"><i class="fas fa-hand-holding-usd me-2 text-primary"></i> Paiement Prêt</a></li>
+            <li><a class="dropdown-item py-2 px-3 rounded-3" href="{{ url_for('devis.index') }}"><i class="fas fa-file-invoice-dollar me-2 text-primary"></i> Devis</a></li>
+            {% if current_user.has_permission('parametres') or current_user.role == 'admin' %}
+            <li><a class="dropdown-item py-2 px-3 rounded-3" href="{{ url_for('parametres.depenses_index') }}"><i class="fas fa-receipt me-2 text-primary"></i> Dépenses</a></li>
+            {% endif %}
+            <li><a class="dropdown-item py-2 px-3 rounded-3" href="{{ url_for('parametres.index') }}"><i class="fas fa-sliders-h me-2 text-primary"></i> Gestion</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item py-2 px-3 rounded-3 text-danger" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-2"></i> Déconnexion</a></li>
+        </ul>
+    </div>
+</div>
+<div class="vente-container">
+    <!-- Section Panier (GAUCHE) -->
+    <div class="cart-section" id="cartSection">
+        <div class="p-4 d-flex flex-column h-100">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold mb-0 text-primary"><i class="fas fa-shopping-bag me-2"></i>Panier</h4>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary rounded-pill px-3" id="cartCount">0</span>
+                    <button class="btn btn-sm btn-light d-lg-none" onclick="toggleCart()"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+
+            <!-- Liste des articles -->
+            <div id="cartItems" class="flex-grow-1 overflow-auto pe-2 mt-2 mb-4">
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-shopping-basket fa-3x opacity-25 mb-3"></i>
+                    <p>Votre panier est vide</p>
+                </div>
+            </div>
+
+            <!-- Zone de Paiement / Totaux -->
+            <div class="border-top pt-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small">Total à payer :</span>
+                    <h4 class="fw-bold text-primary mb-0" id="cartTotal">0 FCFA</h4>
+                </div>
+
+
+
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted x-small">Gain estimé : <span class="fw-bold text-primary" id="cartBenefice">0 FCFA</span></span>
+                    <button class="btn btn-link btn-sm text-muted p-0 text-decoration-none" onclick="clearCart()">
+                        <small><i class="fas fa-trash-alt"></i> Vider</small>
+                    </button>
+                </div>
+
+                <button class="btn btn-primary w-100 py-3 fw-bold shadow-none" onclick="showCheckoutModal()" id="btnCheckout">
+                    VALIDER LA VENTE <i class="fas fa-check-circle ms-2"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Catalogue (DROITE) -->
+    <div class="catalogue-section">
+        <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+            <h4 class="fw-bold mb-0">Débiter</h4>
+            
+            <div class="btn-group border rounded-pill shadow-sm" role="group" id="typeArticleToggle">
+                <input type="radio" class="btn-check" name="typeToggle" id="btnArticles" autocomplete="off" value="article" checked onchange="toggleType('article')">
+                <label class="btn btn-outline-primary border-0 rounded-pill px-4" for="btnArticles"><i class="fas fa-boxes me-2"></i>Articles</label>
+
+                <input type="radio" class="btn-check" name="typeToggle" id="btnServices" autocomplete="off" value="service" onchange="toggleType('service')">
+                <label class="btn btn-outline-primary border-0 rounded-pill px-4" for="btnServices"><i class="fas fa-concierge-bell me-2"></i>Services</label>
+            </div>
+
+            <div class="input-group w-auto flex-grow-1" style="max-width: 400px;">
+                <span class="input-group-text border-end-0 border-glass" style="background: whitesmoke;"><i class="fas fa-search text-muted"></i></span>
+                <input type="text" id="searchInput" class="form-control border-start-0 border-glass" 
+                       placeholder="Rechercher par nom ou code barre...">
+            </div>
+        </div>
+
+        <div class="category-scroll mb-4" id="categoryContainer">
+            <button class="category-btn active" data-category-id="all">Tout</button>
+            {% for categorie in categories %}
+            <button class="category-btn cat-btn-item" data-category-id="{{ categorie.id }}" data-type="{{ categorie.type_categorie }}">
+                {{ categorie.nom }}
+            </button>
+            {% endfor %}
+        </div>
+
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 row-cols-xxl-5 g-3" id="articlesContainer">
+            {% for article in articles %}
+            <div class="col article-item">
+                <div class="card glass-card h-100 article-card add-to-cart-btn border-0" 
+                     data-article-id="{{ article.id }}"
+                     data-article-name="{{ article.nom|replace('"', '&quot;') }}"
+                     data-prix-vente="{{ article.prix_vente }}" 
+                     data-prix-achat="{{ article.prix_achat }}"
+                     data-stock="{{ article.stock }}">
+                    <div class="card-body p-3 position-relative">
+                        {% if article.image_path %}
+                        <div class="text-center mb-2">
+                            <img src="{{ url_for('static', filename=article.image_path) }}" alt="{{ article.nom }}" style="max-height: 80px; width: auto; max-width: 100%; border-radius: 4px; object-fit: contain;">
+                        </div>
+                        {% endif %}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="badge rounded-pill bg-light text-primary border">{{ article.categorie.nom }}</span>
+                            <span class="{% if article.stock <= 5 %}text-danger{% else %}text-muted{% endif %} small">
+                                <i class="fas fa-cubes me-1"></i>{{ article.stock }}
+                            </span>
+                        </div>
+                        <h6 class="card-title fw-bold text-truncate mb-2">{{ article.nom }}</h6>
+                        <h5 class="text-primary fw-bold mb-0">{{ article.prix_vente|format_currency }}</h5>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Bouton Panier Mobile -->
+<button class="btn btn-primary btn-cart-toggle d-lg-none shadow-lg" onclick="toggleCart()">
+    <i class="fas fa-shopping-basket fa-lg"></i>
+    <span class="cart-badge" id="cartBadgeCount">0</span>
+</button>
+
+<!-- Modal Checkout Paiement -->
+<!-- Fullscreen Checkout Screen (Structure comme la capture d'écran, thème bleu/blanc) -->
+<div id="checkoutScreen" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--bg-main); z-index: 1040; flex-direction: row; font-family: 'Inter', sans-serif;">
+    <!-- SECTION GAUCHE : RÉCAPITULATIF PANIER -->
+    <div style="width: 28%; min-width: 320px; background: #ffffff; border-right: 1px solid #cbd5e1; display: flex; flex-direction: column; justify-content: space-between; height: 100%;">
+        <div style="display: flex; flex-direction: column; height: 100%;">
+            <div style="background: var(--primary-gradient); color: #ffffff; padding: 18px; font-weight: bold; font-size: 1.15rem; display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-shopping-cart text-white"></i> Articles
+            </div>
+            <!-- Liste des articles du panier -->
+            <div id="checkoutCartItems" style="flex-grow: 1; overflow-y: auto; padding: 20px;">
+                <!-- Populated dynamically via JS -->
+            </div>
+            
+            <!-- Totaux en bas -->
+            <div style="padding: 20px; border-top: 1px solid #e2e8f0; background: #f8fafc; margin-top: auto;">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Sous total</span>
+                    <span class="fw-bold" id="checkoutSubtotal">0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Taxe</span>
+                    <span class="fw-bold text-muted">0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mt-3 pt-3 border-top">
+                    <span class="fw-bold fs-5">TOTAL</span>
+                    <span class="fw-bold fs-3 text-primary" id="checkoutGrandTotal">0.00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION DROITE : CONTRÔLE DE PAIEMENT & CLAVIER -->
+    <div style="flex-grow: 1; display: flex; flex-direction: column; height: 100%; background: var(--bg-main);">
+        <!-- Barre de titre & Actions rapides -->
+        <div style="background: var(--primary-gradient); color: #ffffff; padding: 10px 25px; display: flex; justify-content: space-between; align-items: center; height: 65px; border-bottom: 1px solid rgba(255,255,255,0.15);">
+            <div style="font-weight: bold; font-size: 1.15rem;">Actions</div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-danger px-4 fw-bold" onclick="hideCheckoutScreen()" style="background: var(--danger); border: none; border-radius: 8px; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-times"></i> Annuler
+                </button>
+                <button type="button" class="btn btn-light px-3 fw-bold text-white" onclick="openCheckoutClientModal()" style="border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.2); border-radius: 8px; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-user text-white"></i> <span id="checkoutClientLabel">Client</span>
+                </button>
+                <button type="button" class="btn btn-light px-3 fw-bold text-white" onclick="showDiscountScreen()" style="border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.2); border-radius: 8px; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-percent text-white"></i> Remise
+                </button>
+                {% if taxe_active %}
+                <button type="button" id="btnToggleTaxe" onclick="toggleTaxe()" style="border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.15); border-radius: 8px; display: flex; align-items: center; gap: 8px; color:#fff; font-weight:700; padding: 8px 16px;">
+                    <i class="fas fa-percentage"></i> TVA {{ taux_taxe|int }}%
+                </button>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Corps de l'encaissement -->
+        <div style="flex-grow: 1; display: flex; padding: 30px; gap: 30px; overflow-y: auto;">
+            <!-- Colonne 1 : Type de paiement -->
+            <div style="width: 250px; display: flex; flex-direction: column; gap: 15px;">
+                <h6 class="fw-bold text-muted text-uppercase mb-2 small" style="letter-spacing: 0.5px;">Type de paiement</h6>
+                {% for mode in modes_paiement %}
+                <button type="button" class="btn btn-outline-primary py-3 fw-bold rounded-3 screen-pay-btn {% if loop.first %}active{% endif %}" data-mode="{{ mode }}" style="border-width: 2px; font-size: 1.1rem;">
+                    {{ mode }}
+                </button>
+                {% else %}
+                <div class="alert alert-warning mb-0">
+                    Configurez au moins un moyen de paiement dans Entreprise.
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Colonne 2 : Affichage et Formulaire de Paiement -->
+            <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; max-width: 600px;">
+                <div>
+                    <!-- Bloc d'affichage des montants simples -->
+                    <div id="simplePaymentSection" class="card border-0 shadow-sm p-4 rounded-4 mb-3" style="background: #ffffff;">
+                        <h5 class="fw-bold text-muted mb-3 small text-uppercase" style="letter-spacing: 0.5px;">Paiement</h5>
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fs-5 text-muted">Sous-total HT:</span>
+                            <span class="fs-4 fw-bold text-dark" id="screenSubtotalHT" style="font-family: monospace;">0.00</span>
+                        </div>
+
+                        <!-- Taxe row (hidden by default) -->
+                        <div id="screenTaxeRow" class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom" style="display:none !important;">
+                            <span class="text-warning fw-semibold"><i class="fas fa-percentage me-1"></i>TVA (<span id="screenTaxeLabel">0</span>%)</span>
+                            <span class="fw-bold text-warning" id="screenTaxeAmount" style="font-family: monospace;">0.00</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="fs-5 text-muted">Total TTC:</span>
+                            <span class="fs-1 fw-bold text-primary" id="screenTotalToPay" style="font-family: monospace;">0.00</span>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center border-top pt-3 mb-3">
+                            <span class="fs-5 text-muted">Montant reçu:</span>
+                            <div style="width: 250px;">
+                                <input type="number" class="form-control form-control-lg text-end fw-bold border-0 bg-light rounded-3" id="simplePaymentAmountInput" placeholder="0" style="font-size: 1.8rem; font-family: monospace; color: #0f172a;" min="0" oninput="calculateScreenChange()">
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                            <span class="fs-5 text-muted">Rendu:</span>
+                            <span class="fs-2 fw-bold text-success" id="screenChangeToReturn" style="font-family: monospace;">0.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Alertes de sécurité -->
+                    <div class="alert alert-warning py-2 px-3 mt-3 d-none rounded-3" id="screenPretClientWarning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Le mode <strong>Prêt</strong> nécessite de sélectionner un client.
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="button" class="btn btn-primary w-100 py-4 fs-4 fw-bold shadow-none rounded-4" onclick="confirmSale()" id="btnConfirmSale" style="background: var(--primary-gradient); border: none; min-height: 80px; display: flex; align-items: center; justify-content: center; gap: 12px;">
+                        VALIDER LA VENTE <i class="fas fa-check-circle fa-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Fullscreen Discount Screen -->
+<div id="discountScreen" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--bg-main); z-index: 1040; flex-direction: row; font-family: 'Inter', sans-serif;">
+    <!-- SECTION GAUCHE : RÉCAPITULATIF PANIER -->
+    <div style="width: 28%; min-width: 320px; background: #ffffff; border-right: 1px solid #cbd5e1; display: flex; flex-direction: column; justify-content: space-between; height: 100%;">
+        <div style="display: flex; flex-direction: column; height: 100%;">
+            <div style="background: var(--primary-gradient); color: #ffffff; padding: 18px; font-weight: bold; font-size: 1.15rem; display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-shopping-cart text-white"></i> Articles
+            </div>
+            <!-- Liste des articles -->
+            <div id="discountCartItems" style="flex-grow: 1; overflow-y: auto; padding: 20px;">
+                <!-- Populated dynamically -->
+            </div>
+            <!-- Totaux en bas -->
+            <div style="padding: 20px; border-top: 1px solid #e2e8f0; background: #f8fafc; margin-top: auto;">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Sous total</span>
+                    <span class="fw-bold" id="discountSubtotal">0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Taxe</span>
+                    <span class="fw-bold text-muted">0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mt-3 pt-3 border-top">
+                    <span class="fw-bold fs-5">TOTAL</span>
+                    <span class="fw-bold fs-3 text-primary" id="discountGrandTotal">0.00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION DROITE : OPTIONS DE REMISE -->
+    <div style="flex-grow: 1; display: flex; flex-direction: column; height: 100%; background: var(--bg-main); color: var(--text-main);">
+        <!-- Barre de titre -->
+        <div style="background: var(--primary-gradient); color: #ffffff; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; height: 65px; border-bottom: 1px solid rgba(255,255,255,0.15);">
+            <div style="font-weight: bold; font-size: 1.15rem;">Options de remise</div>
+            <button type="button" class="btn-close btn-close-white" onclick="hideDiscountScreen()"></button>
+        </div>
+
+        <!-- Onglets -->
+        <div style="background: #ffffff; padding: 0 25px; display: flex; gap: 20px; border-bottom: 1px solid #e2e8f0;">
+            <button type="button" class="btn btn-link text-decoration-none py-3 px-1 fw-bold active-tab-btn" id="tabCartBtn" onclick="switchDiscountTab('cart')" style="color: var(--accent); border-bottom: 3px solid var(--accent); border-radius: 0; background:none;">
+                Remise de panier
+            </button>
+            <button type="button" class="btn btn-link text-decoration-none py-3 px-1 fw-bold" id="tabItemBtn" onclick="switchDiscountTab('item')" style="color: #718096; border-radius: 0; background:none;">
+                Remise d'article
+            </button>
+        </div>
+
+        <!-- Corps de l'onglet -->
+        <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; overflow-y: auto;">
+            <!-- Onglet 1 : Remise de panier -->
+            <div id="tabCartContent" style="display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; max-width: 400px;">
+                <i class="fas fa-shopping-basket fa-4x text-primary opacity-25"></i>
+                <h5 class="fw-bold">Appliquer remise de panier</h5>
+                
+                <!-- Toggle % / CFA -->
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-outline-primary px-4 py-2" id="btnCartDiscPercent" onclick="setCartDiscountType('%')">%</button>
+                    <button type="button" class="btn btn-primary px-4 py-2" id="btnCartDiscCFA" onclick="setCartDiscountType('CFA')">CFA</button>
+                </div>
+
+                <div style="text-align: center; margin-top: 15px;">
+                    <label class="text-muted small d-block mb-1">Remise</label>
+                    <div class="d-flex align-items-center justify-content-center gap-2">
+                        <input type="number" id="inputCartDiscount" class="form-control form-control-lg text-center fw-bold border-0 bg-light text-dark rounded-3" value="0" style="font-size: 2.2rem; max-width: 180px; font-family: monospace; box-shadow: none;" oninput="updateDiscountCalculations()">
+                        <span class="fs-2 fw-bold text-muted" id="labelCartDiscountUnit">CFA</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Onglet 2 : Remise d'article -->
+            <div id="tabItemContent" style="display: none; flex-direction: column; align-items: center; gap: 20px; width: 100%; max-width: 500px;">
+                <i class="fas fa-box-open fa-4x text-primary opacity-25"></i>
+                <h5 class="fw-bold">Appliquer remise d'article</h5>
+                
+                <div class="w-100 mb-3">
+                    <label class="form-label text-muted small">Sélectionner l'article</label>
+                    <select class="form-select bg-light text-dark border-secondary rounded-3" id="selectDiscountItem" onchange="loadItemDiscountDetails()">
+                        <!-- Dynamic options -->
+                    </select>
+                </div>
+
+                <div id="itemDiscountConfig" class="w-100 d-none text-center">
+                    <div class="btn-group mb-3" role="group">
+                        <button type="button" class="btn btn-outline-primary px-4 py-2" id="btnItemDiscPercent" onclick="setItemDiscountType('%')">%</button>
+                        <button type="button" class="btn btn-primary px-4 py-2" id="btnItemDiscCFA" onclick="setItemDiscountType('CFA')">CFA</button>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 15px;">
+                        <label class="text-muted small d-block mb-1">Remise pour cet article</label>
+                        <div class="d-flex align-items-center justify-content-center gap-2">
+                            <input type="number" id="inputItemDiscount" class="form-control form-control-lg text-center fw-bold border-0 bg-light text-dark rounded-3" value="0" style="font-size: 2.2rem; max-width: 180px; font-family: monospace; box-shadow: none;" oninput="updateDiscountCalculations()">
+                            <span class="fs-2 fw-bold text-muted" id="labelItemDiscountUnit">CFA</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bas de page -->
+        <div style="background: #ffffff; padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e2e8f0; height: 90px;">
+            <button type="button" class="btn btn-outline-danger px-4" onclick="clearAllDiscounts()" style="border-radius: 8px;">
+                <i class="fas fa-trash-alt"></i> Effacer remises
+            </button>
+            <div class="d-flex align-items-center gap-4">
+                <div class="text-end">
+                    <span class="text-muted small d-block">Économies totales</span>
+                    <span class="fw-bold fs-4 text-warning" id="labelTotalSavings">0.00</span>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-success px-4" onclick="applyDiscountsAndClose()" style="background: var(--success); border: none; border-radius: 8px;">
+                        <i class="fas fa-check"></i> Ok
+                    </button>
+                    <button type="button" class="btn btn-danger px-4" onclick="hideDiscountScreen()" style="background: var(--danger); border: none; border-radius: 8px;">
+                        <i class="fas fa-times"></i> Annuler
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Sélection Client -->
+<div class="modal fade" id="checkoutClientModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold"><i class="fas fa-user-tag me-2 text-primary"></i>Sélectionner un Client</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="checkoutDevisId">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold small text-muted text-uppercase mb-0">Client</label>
+                        <button type="button" class="btn btn-sm btn-link text-primary p-0 text-decoration-none fw-bold" id="btnShowNewClientForm" onclick="toggleNewClientForm()">
+                            <i class="fas fa-plus-circle me-1"></i>Nouveau client
+                        </button>
+                    </div>
+                    
+                    <div id="clientSelectWrapper">
+                        <select class="form-select rounded-3" id="checkoutClientSelect">
+                            <option value="">Client de passage</option>
+                            {% for client in clients %}
+                            <option value="{{ client.id }}">{{ client.nom }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Mini Formulaire Nouveau Client -->
+                    <div id="newClientFormWrapper" class="d-none bg-light p-3 rounded-3 mt-2 border">
+                        <div class="mb-2">
+                            <input type="text" class="form-control form-control-sm rounded-2" id="newClientNom" placeholder="Nom du client *" required>
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" class="form-control form-control-sm rounded-2" id="newClientTel" placeholder="Téléphone">
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" class="form-control form-control-sm rounded-2" id="newClientAdresse" placeholder="Adresse (facultatif)">
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" class="form-control form-control-sm rounded-2" id="newClientCNI" placeholder="Numéro CNI (facultatif)">
+                        </div>
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" onclick="toggleNewClientForm()">Annuler</button>
+                            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" onclick="createNewClient()" id="btnSaveNewClient">Enregistrer</button>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning py-2 px-3 mt-3 mb-0 d-none rounded-3" id="pretClientWarning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Le mode <strong>Prêt</strong> nécessite de sélectionner un client.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-primary w-100 rounded-pill py-2 fw-bold" data-bs-dismiss="modal">Valider la sélection</button>
+            </div>
+        </div> <!-- Fin du d-flex principal -->
+</div> <!-- Fin du container-fluid -->
+
+<!-- Custom Context Menu for Image Edit -->
+<div id="articleContextMenu">
+    <div class="dropdown-item text-primary" onclick="triggerImageUpload()">
+        <i class="fas fa-image"></i> Changer l'image
+    </div>
+    <div class="dropdown-item text-danger" onclick="deleteArticleImage()">
+        <i class="fas fa-trash"></i> Supprimer l'image
+    </div>
+</div>
+<!-- Hidden file input for image upload -->
+<input type="file" id="contextMenuFileInput" style="display: none;" accept="image/*">
+{% endblock %}
+
+{% block extra_js %}
+<!-- Taxe config injectée depuis le backend (pas de Jinja dans le bloc JS) -->
+<script type="application/json" id="venteTaxeConfig">
+  {"taxe_active": {{ 'true' if taxe_active else 'false' }}, "taux_taxe": {{ taux_taxe }}}
+</script>
+<script type="application/json" id="ventePaymentModes">
+  {{ modes_paiement|tojson }}
+</script>
+<script>
+    let cart = [];
+    let selectedPayMode = null;     // Mode de paiement sélectionné sur l'écran
+    let checkoutClientId = null;
+    let checkoutClientLabel = 'Client';
+    let checkoutClientModal;
+
+    // ===== TAXE =====
+    const _taxeCfg = JSON.parse(document.getElementById('venteTaxeConfig').textContent);
+    const TAXE_ACTIVE_CONFIG = _taxeCfg.taxe_active;
+    const TAUX_TAXE = _taxeCfg.taux_taxe;
+    const PAYMENT_MODES = JSON.parse(document.getElementById('ventePaymentModes').textContent);
+    const DEFAULT_PAY_MODE = PAYMENT_MODES[0] || null;
+    let taxeEnabled = false;   // toggled per-transaction by the TVA button
+
+    function toggleTaxe() {
+        if (!TAXE_ACTIVE_CONFIG) return;
+        taxeEnabled = !taxeEnabled;
+        const btn = document.getElementById('btnToggleTaxe');
+        if (taxeEnabled) {
+            btn.style.background = '#f59e0b';
+            btn.style.borderColor = '#f59e0b';
+            btn.style.color = '#1e1b4b';
+        } else {
+            btn.style.background = 'rgba(255,255,255,0.15)';
+            btn.style.borderColor = 'rgba(255,255,255,0.3)';
+            btn.style.color = '#fff';
+        }
+        refreshCheckoutTotals();
+    }
+
+    function refreshCheckoutTotals() {
+        // Recalculate base from cart (with discounts already applied)
+        let subtotalHT = cart.reduce((s, i) => s + i.prix_vente * i.quantite, 0);
+        let taxeAmount = taxeEnabled ? Math.round(subtotalHT * TAUX_TAXE / 100) : 0;
+        let totalTTC = subtotalHT + taxeAmount;
+
+        // Update HT display
+        const htEl = document.getElementById('screenSubtotalHT');
+        if (htEl) htEl.innerText = formatCurrency(subtotalHT);
+
+        // Show/hide taxe row
+        const taxeRow = document.getElementById('screenTaxeRow');
+        if (taxeRow) {
+            taxeRow.style.setProperty('display', taxeEnabled ? 'flex' : 'none', 'important');
+            document.getElementById('screenTaxeLabel').innerText = TAUX_TAXE;
+            document.getElementById('screenTaxeAmount').innerText = formatCurrency(taxeAmount);
+        }
+
+        // Update TTC
+        document.getElementById('screenTotalToPay').innerText = formatCurrency(totalTTC);
+        document.getElementById('simplePaymentAmountInput').value = totalTTC;
+        calculateScreenChange();
+
+        // Store TTC in cartTotal dataset so confirmSale picks it up
+        const cartTotalEl = document.getElementById('cartTotal');
+        if (cartTotalEl) cartTotalEl.dataset.totalVal = totalTTC;
+    }
+
+    // Utilitaire API
+    async function apiRequest(url, options = {}) {
+        try {
+            const defaultOptions = {
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                ...options
+            };
+            const response = await fetch(url, defaultOptions);
+            const data = await response.json();
+            if (!response.ok) {
+                showNotification(data.error || 'Une erreur est survenue', 'error');
+            }
+            return data;
+        } catch (err) {
+            showNotification('Erreur réseau : ' + err.message, 'error');
+            return { success: false, error: err.message };
+        }
+    }
+
+    function toggleCart() {
+        document.getElementById('cartSection').classList.toggle('show');
+    }
+
+    // Délégation d'événements pour les boutons et catégories
+    document.addEventListener('click', function (e) {
+        const catBtn = e.target.closest('.category-btn');
+        if (catBtn) {
+            currentCat = catBtn.dataset.categoryId;
+            loadArticles();
+            document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+            catBtn.classList.add('active');
+            return;
+        }
+
+        const cartBtn = e.target.closest('.add-to-cart-btn');
+        if (cartBtn) {
+            addToCart(
+                parseInt(cartBtn.dataset.articleId),
+                cartBtn.dataset.articleName,
+                parseFloat(cartBtn.dataset.prixVente),
+                parseFloat(cartBtn.dataset.prixAchat),
+                parseInt(cartBtn.dataset.stock)
+            );
+        }
+    });
+
+    // ──────────────────────────────────────────────────────────────
+    // ÉCRAN DE VALIDATION (FULLSCREEN CHECKOUT SCREEN)
+    // ──────────────────────────────────────────────────────────────
+
+    function showCheckoutModal() {
+        if (cart.length === 0) {
+            showNotification("Le panier est vide !", "error");
+            return;
+        }
+        if (!DEFAULT_PAY_MODE) {
+            showNotification("Configurez au moins un moyen de paiement dans Entreprise", "error");
+            return;
+        }
+
+        // Reset état en conservant le client déjà chargé depuis un devis.
+        const existingClientId = checkoutClientId;
+        const existingClientLabel = checkoutClientLabel;
+        selectedPayMode = DEFAULT_PAY_MODE;
+        checkoutClientId = existingClientId || null;
+        checkoutClientLabel = existingClientId ? existingClientLabel : 'Client';
+        taxeEnabled = false;
+
+        // Reset bouton TVA
+        const btnTaxe = document.getElementById('btnToggleTaxe');
+        if (btnTaxe) {
+            btnTaxe.style.background = 'rgba(255,255,255,0.15)';
+            btnTaxe.style.borderColor = 'rgba(255,255,255,0.3)';
+            btnTaxe.style.color = '#fff';
+        }
+
+        // Reset UI de sélection
+        document.querySelectorAll('.screen-pay-btn').forEach(b => {
+            if (b.dataset.mode === selectedPayMode) {
+                b.classList.add('active');
+                b.style.background = 'var(--accent)';
+                b.style.color = '#ffffff';
+                b.style.borderColor = 'var(--accent)';
+            } else {
+                b.classList.remove('active');
+                b.style.background = '';
+                b.style.color = '';
+                b.style.borderColor = '';
+            }
+        });
+        document.getElementById('screenPretClientWarning').classList.add('d-none');
+        document.getElementById('checkoutClientLabel').innerText = checkoutClientLabel;
+        const clientSelect = document.getElementById('checkoutClientSelect');
+        if (clientSelect) clientSelect.value = checkoutClientId || '';
+
+        // Masquer le menu burger lors de la validation
+        const burger = document.querySelector('.burger-menu');
+        if (burger) burger.style.display = 'none';
+
+        // Gérer visibilité des panels
+        document.getElementById('simplePaymentSection').classList.remove('d-none');
+
+        // Remplir récap panier
+        const cartItemsDiv = document.getElementById('checkoutCartItems');
+        let subtotal = 0;
+        cartItemsDiv.innerHTML = cart.map(item => {
+            const st = item.prix_vente * item.quantite;
+            subtotal += st;
+            return `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding: 10px 0; border-bottom: 1px solid #f1f5f9;">
+                <div>
+                    <div style="font-weight:600; font-size:0.9rem;">${item.nom}</div>
+                    <small style="color:#94a3b8;">${item.quantite} × ${formatCurrency(item.prix_vente)}</small>
+                </div>
+                <div style="font-weight:700; color:var(--accent);">${formatCurrency(st)}</div>
+            </div>`;
+        }).join('');
+
+        document.getElementById('checkoutSubtotal').innerText = formatCurrency(subtotal);
+        document.getElementById('checkoutGrandTotal').innerText = formatCurrency(subtotal);
+
+        // Initialiser les totaux avec refreshCheckoutTotals
+        refreshCheckoutTotals();
+
+        // Afficher l'écran
+        const screen = document.getElementById('checkoutScreen');
+        screen.style.display = 'flex';
+        screen.classList.remove('d-none');
+    }
+
+    function hideCheckoutScreen() {
+        document.getElementById('checkoutScreen').style.display = 'none';
+        
+        // Afficher à nouveau le menu burger
+        const burger = document.querySelector('.burger-menu');
+        if (burger) burger.style.display = 'block';
+    }
+
+    function calculateScreenChange() {
+        const total = parseFloat(document.getElementById('cartTotal').dataset.totalVal) || 0;
+        const recuVal = document.getElementById('simplePaymentAmountInput').value;
+        const recu = recuVal !== "" ? parseFloat(recuVal) : total;
+        const rendu = Math.max(0, recu - total);
+        document.getElementById('screenChangeToReturn').innerText = formatCurrency(rendu);
+    }
+
+    // Sélection mode de paiement
+    document.querySelectorAll('.screen-pay-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            selectedPayMode = this.dataset.mode;
+            document.querySelectorAll('.screen-pay-btn').forEach(b => {
+                b.style.background = '';
+                b.style.color = '';
+                b.style.borderColor = '';
+                b.classList.remove('active');
+            });
+            this.classList.add('active');
+            this.style.background = 'var(--accent)';
+            this.style.color = '#ffffff';
+            this.style.borderColor = 'var(--accent)';
+
+            const total = parseFloat(document.getElementById('cartTotal').dataset.totalVal) || 0;
+            document.getElementById('simplePaymentAmountInput').value = total;
+            calculateScreenChange();
+
+            // Si Prêt, vérifier client
+            if (selectedPayMode === 'Prêt' && !checkoutClientId) {
+                document.getElementById('screenPretClientWarning').classList.remove('d-none');
+                openCheckoutClientModal();
+            } else {
+                document.getElementById('screenPretClientWarning').classList.add('d-none');
+            }
+        });
+    });
+
+    function openCheckoutClientModal() {
+        if (!checkoutClientModal) {
+            checkoutClientModal = new bootstrap.Modal(document.getElementById('checkoutClientModal'));
+        }
+        // Sync select with current selection
+        const sel = document.getElementById('checkoutClientSelect');
+        if (checkoutClientId) sel.value = checkoutClientId;
+        checkoutClientModal.show();
+    }
+
+    // Quand l'utilisateur valide le client dans le modal
+    document.getElementById('checkoutClientModal').addEventListener('hide.bs.modal', function() {
+        const sel = document.getElementById('checkoutClientSelect');
+        checkoutClientId = sel.value || null;
+        checkoutClientLabel = sel.options[sel.selectedIndex]?.text || 'Client';
+        document.getElementById('checkoutClientLabel').innerText = checkoutClientLabel;
+        if (checkoutClientId && selectedPayMode === 'Prêt') {
+            document.getElementById('screenPretClientWarning').classList.add('d-none');
+        }
+    });
+
+    function addToCart(id, nom, prixVente, prixAchat, stock) {
+        if (stock <= 0) {
+            showNotification('Stock épuisé pour ' + nom, 'error');
+            return;
+        }
+
+        const existing = cart.find(i => i.id === id);
+        if (existing) {
+            if (existing.quantite >= stock) {
+                showNotification('Aucun de plus en stock', 'warning');
+                return;
+            }
+            existing.quantite++;
+        } else {
+            cart.push({ 
+                id, 
+                nom, 
+                prix_vente: prixVente, 
+                original_prix_vente: prixVente, 
+                prix_achat: prixAchat, 
+                quantite: 1, 
+                stock,
+                discountType: 'CFA',
+                discountValue: 0
+            });
+        }
+        updateCartDisplay();
+        showNotification(nom + ' ajouté', 'success');
+    }
+
+    function updateCartDisplay() {
+        const container = document.getElementById('cartItems');
+        const count = document.getElementById('cartCount');
+        const badge = document.getElementById('cartBadgeCount');
+        const totalEl = document.getElementById('cartTotal');
+        const btn = document.getElementById('btnCheckout');
+
+        if (cart.length === 0) {
+            container.innerHTML = `<div class="text-center py-5 text-muted"><i class="fas fa-shopping-basket fa-3x opacity-25 mb-3"></i><p>Panier vide</p></div>`;
+            count.innerText = badge.innerText = '0';
+            totalEl.innerText = '0 FCFA';
+            return;
+        }
+
+        let total = 0, benefice = 0;
+        container.innerHTML = cart.map((item, idx) => {
+            const st = item.prix_vente * item.quantite;
+            const b = (item.prix_vente - item.prix_achat) * item.quantite;
+            total += st;
+            benefice += b;
+            return `
+                <div class="cart-item-row p-2 bg-light rounded-3 mb-2">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="flex-grow-1" style="max-width: 70%;">
+                            <h6 class="mb-0 fw-bold text-truncate">${item.nom}</h6>
+                            <small class="text-muted">${formatCurrency(item.prix_vente)} / unité</small>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold text-primary">${formatCurrency(st)}</div>
+                            <button class="btn btn-link btn-sm text-danger p-0 mt-1" onclick="removeItem(${idx})">
+                                <i class="fas fa-trash-alt small"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-1">
+                            <button class="btn btn-sm border shadow-sm p-1 px-2" style="background: whitesmoke;" onclick="updateQty(${idx}, -1)">-</button>
+                            <input type="number" class="form-control form-control-sm text-center fw-bold p-0 border-0 bg-transparent" 
+                                   style="width: 45px;" 
+                                   value="${item.quantite}" min="1" max="${item.stock}"
+                                   onchange="setQty(${idx}, this.value)">
+                            <button class="btn btn-sm border shadow-sm p-1 px-2" style="background: whitesmoke;" onclick="updateQty(${idx}, 1)">+</button>
+                        </div>
+                        <small class="text-muted x-small">Stock: ${item.stock}</small>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        count.innerText = badge.innerText = cart.length;
+        totalEl.innerText = formatCurrency(total);
+        totalEl.dataset.totalVal = total;
+        document.getElementById('cartBenefice').innerText = formatCurrency(benefice);
+    }
+
+    function setQty(idx, val) {
+        const item = cart[idx];
+        let newQty = parseInt(val);
+        if (isNaN(newQty) || newQty < 1) newQty = 1;
+        if (newQty > item.stock) {
+            newQty = item.stock;
+            showNotification('Stock limité à ' + item.stock, 'warning');
+        }
+        item.quantite = newQty;
+        updateCartDisplay();
+    }
+
+    function updateQty(idx, change) {
+        const item = cart[idx];
+        const newQty = item.quantite + change;
+        if (newQty > 0 && newQty <= item.stock) {
+            item.quantite = newQty;
+            updateCartDisplay();
+        } else if (newQty > item.stock) {
+            showNotification('Stock max atteint', 'warning');
+        }
+    }
+
+    function removeItem(idx) {
+        cart.splice(idx, 1);
+        updateCartDisplay();
+    }
+
+    function clearCart() {
+        if (cart.length > 0 && confirm('Vider le panier ?')) {
+            cart = [];
+            updateCartDisplay();
+        }
+    }
+
+    function toggleNewClientForm() {
+        const form = document.getElementById('newClientFormWrapper');
+        const select = document.getElementById('clientSelectWrapper');
+        
+        if (form.classList.contains('d-none')) {
+            form.classList.remove('d-none');
+            select.classList.add('d-none');
+            document.getElementById('newClientNom').focus();
+        } else {
+            form.classList.add('d-none');
+            select.classList.remove('d-none');
+            document.getElementById('newClientNom').value = '';
+            document.getElementById('newClientTel').value = '';
+            document.getElementById('newClientAdresse').value = '';
+            document.getElementById('newClientCNI').value = '';
+        }
+    }
+
+    async function createNewClient() {
+        const nom = document.getElementById('newClientNom').value.trim();
+        const tel = document.getElementById('newClientTel').value.trim();
+        const adresse = document.getElementById('newClientAdresse').value.trim();
+        const cni = document.getElementById('newClientCNI').value.trim();
+        
+        if (!nom) {
+            showNotification('Le nom du client est requis', 'error');
+            return;
+        }
+        
+        const btn = document.getElementById('btnSaveNewClient');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        btn.disabled = true;
+        
+        const result = await apiRequest('/vente/api/client/create', {
+            method: 'POST',
+            body: JSON.stringify({ nom: nom, telephone: tel, adresse: adresse, cni: cni })
+        });
+        
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        
+        if (result.success) {
+            showNotification('Client créé avec succès', 'success');
+            
+            // Ajouter à la liste déroulante et le sélectionner
+            const select = document.getElementById('checkoutClientSelect');
+            const option = new Option(result.client.nom, result.client.id);
+            select.add(option);
+            select.value = result.client.id;
+
+            // Mettre à jour l'état de l'écran de paiement
+            checkoutClientId = result.client.id;
+            checkoutClientLabel = result.client.nom;
+            document.getElementById('checkoutClientLabel').innerText = checkoutClientLabel;
+            if (selectedPayMode === 'Prêt') {
+                document.getElementById('screenPretClientWarning').classList.add('d-none');
+            }
+            
+            // Revenir à l'affichage normal
+            toggleNewClientForm();
+        } else {
+            showNotification(result.error || 'Erreur lors de la création', 'error');
+        }
+    }
+
+
+
+
+    async function confirmSale() {
+        const total = parseFloat(document.getElementById('cartTotal').dataset.totalVal) || 0;
+        const montantPaye = parseFloat(document.getElementById('simplePaymentAmountInput').value) || total;
+
+        if (!selectedPayMode) {
+            showNotification('Sélectionnez un mode de paiement', 'error');
+            return;
+        }
+        if (selectedPayMode === 'Prêt' && !checkoutClientId) {
+            document.getElementById('screenPretClientWarning').classList.remove('d-none');
+            showNotification('Sélectionnez un client pour le mode Prêt', 'error');
+            openCheckoutClientModal();
+            return;
+        }
+
+        const paiementsToSend = [{ mode: selectedPayMode, montant: montantPaye }];
+
+        const data = {
+            client_id: checkoutClientId || null,
+            paiements: paiementsToSend,
+            taxe_appliquee: taxeEnabled,
+            devis_id: document.getElementById('checkoutDevisId') ? document.getElementById('checkoutDevisId').value : null,
+            articles: cart.map(i => ({ 
+                article_id: i.id, 
+                quantite: i.quantite, 
+                prix_vente: i.prix_vente, 
+                original_prix_vente: i.original_prix_vente,
+                prix_achat: i.prix_achat 
+            }))
+        };
+
+        const btnConfirm = document.getElementById('btnConfirmSale');
+        btnConfirm.disabled = true;
+        btnConfirm.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Traitement...';
+
+        const result = await apiRequest('/vente/create', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+
+        if (result.success) {
+            showNotification('Vente réussie !', 'success');
+            hideCheckoutScreen();
+            window.location.replace(result.pdf_url);
+            cart = [];
+            updateCartDisplay();
+        } else {
+            showNotification(result.error || 'Erreur lors de la validation de la vente', 'error');
+            btnConfirm.disabled = false;
+            btnConfirm.innerHTML = 'VALIDER LA VENTE <i class="fas fa-check-circle fa-lg"></i>';
+        }
+    }
+
+    // Filtres & Recherche Dynamique
+    let currentCat = 'all';
+    let currentSearch = '';
+    let currentType = 'article';
+
+    function toggleType(type) {
+        currentType = type;
+        currentCat = 'all';
+        
+        // Afficher uniquement les catégories du type sélectionné
+        document.querySelectorAll('.cat-btn-item').forEach(btn => {
+            if (btn.dataset.type === type) {
+                btn.style.display = 'inline-block';
+            } else {
+                btn.style.display = 'none';
+            }
+        });
+        
+        document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+        document.querySelector('.category-btn[data-category-id="all"]').classList.add('active');
+
+        loadArticles();
+    }
+
+    function filterByCategory(id) {
+        currentCat = id;
+        loadArticles();
+    }
+
+    async function loadArticles() {
+        const input = document.getElementById('searchInput');
+        const q = input.value.trim();
+
+        const response = await fetch(`/vente/search_articles?q=${q}&cat_id=${currentCat}&type_article=${currentType}`);
+        const articles = await response.json();
+        
+        if (articles.length === 1 && q && articles[0].code_barre && articles[0].code_barre.toLowerCase() === q.toLowerCase()) {
+            const a = articles[0];
+            addToCart(a.id, a.nom, a.prix_vente, a.prix_achat, a.type_article === 'service' ? 999999 : a.stock);
+            input.value = '';
+            loadArticles();
+            return;
+        }
+
+        const container = document.getElementById('articlesContainer');
+        if (articles.length === 0) {
+            container.innerHTML = `<div class="col-12 py-5 text-center"><p class="text-muted">Aucun article trouvé</p></div>`;
+            return;
+        }
+        container.innerHTML = articles.map(a => {
+            const isService = a.type_article === 'service';
+            const stockDisplay = isService ? '' : `
+                <span class="${a.stock <= 5 ? 'text-danger' : 'text-muted'} small">
+                    <i class="fas fa-cubes me-1"></i>${a.stock}
+                </span>`;
+            const imageDisplay = a.image_path ? `
+                <div class="text-center mb-2">
+                    <img src="/static/${a.image_path}" alt="${a.nom.replace(/"/g, '&quot;')}" style="max-height: 80px; width: auto; max-width: 100%; border-radius: 4px; object-fit: contain;">
+                </div>
+            ` : '';
+            return `
+            <div class="col article-item shadow-none">
+                <div class="card glass-card h-100 article-card add-to-cart-btn border-0" 
+                     data-article-id="${a.id}"
+                     data-article-name="${a.nom.replace(/"/g, '&quot;')}"
+                     data-prix-vente="${a.prix_vente}" 
+                     data-prix-achat="${a.prix_achat}"
+                     data-stock="${isService ? 999999 : a.stock}">
+                    <div class="card-body p-3 position-relative">
+                        ${imageDisplay}
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="badge rounded-pill bg-light text-primary border">${a.categorie_nom}</span>
+                            ${stockDisplay}
+                        </div>
+                        <h6 class="card-title fw-bold text-truncate mb-2">${a.nom}</h6>
+                        <h5 class="text-primary fw-bold mb-0">${formatCurrency(a.prix_vente)}</h5>
+                    </div>
+                </div>
+            </div>
+        `}).join('');
+    }
+
+    // ==========================================
+    // DISCOUNTS / REMISES FUNCTIONALITIES
+    // ==========================================
+    let cartDiscountType = 'CFA'; 
+    let cartDiscountValue = 0;
+    let tempCart = [];
+    let currentDiscountTab = 'cart';
+
+    function showDiscountScreen() {
+        if (cart.length === 0) {
+            showNotification("Le panier est vide !", "error");
+            return;
+        }
+
+        // Masquer le menu burger si présent
+        const burger = document.querySelector('.burger-menu');
+        if (burger) burger.style.display = 'none';
+
+        // Copie de travail du panier pour permettre d'annuler
+        tempCart = JSON.parse(JSON.stringify(cart));
+
+        // Initialiser la sélection d'article
+        const select = document.getElementById('selectDiscountItem');
+        select.innerHTML = tempCart.map((item, idx) => `<option value="${idx}">${item.nom} (Unit: ${formatCurrency(item.original_prix_vente)})</option>`).join('');
+        
+        // Charger l'état actuel de la remise globale du panier
+        document.getElementById('inputCartDiscount').value = cartDiscountValue;
+        setCartDiscountType(cartDiscountType);
+
+        // Activer l'onglet par défaut (Remise de panier)
+        switchDiscountTab('cart');
+
+        // Mettre à jour l'affichage
+        updateDiscountCalculations();
+
+        // Afficher l'écran
+        document.getElementById('discountScreen').style.display = 'flex';
+    }
+
+    function hideDiscountScreen() {
+        document.getElementById('discountScreen').style.display = 'none';
+        
+        // Afficher à nouveau le menu burger si l'écran de caisse n'est pas ouvert
+        const checkoutVisible = document.getElementById('checkoutScreen').style.display === 'flex';
+        const burger = document.querySelector('.burger-menu');
+        if (burger && !checkoutVisible) {
+            burger.style.display = 'block';
+        }
+    }
+
+    function switchDiscountTab(tab) {
+        currentDiscountTab = tab;
+        const btnCart = document.getElementById('tabCartBtn');
+        const btnItem = document.getElementById('tabItemBtn');
+        const contentCart = document.getElementById('tabCartContent');
+        const contentItem = document.getElementById('tabItemContent');
+
+        if (tab === 'cart') {
+            btnCart.style.color = 'var(--accent)';
+            btnCart.style.borderBottom = '3px solid var(--accent)';
+            btnItem.style.color = '#718096';
+            btnItem.style.borderBottom = 'none';
+            contentCart.style.display = 'flex';
+            contentItem.style.display = 'none';
+        } else {
+            btnItem.style.color = 'var(--accent)';
+            btnItem.style.borderBottom = '3px solid var(--accent)';
+            btnCart.style.color = '#718096';
+            btnCart.style.borderBottom = 'none';
+            contentCart.style.display = 'none';
+            contentItem.style.display = 'flex';
+            loadItemDiscountDetails();
+        }
+    }
+
+    function setCartDiscountType(type) {
+        cartDiscountType = type;
+        const btnPercent = document.getElementById('btnCartDiscPercent');
+        const btnCFA = document.getElementById('btnCartDiscCFA');
+        const labelUnit = document.getElementById('labelCartDiscountUnit');
+
+        if (type === '%') {
+            btnPercent.classList.add('btn-primary');
+            btnPercent.classList.remove('btn-outline-primary');
+            btnCFA.classList.add('btn-outline-primary');
+            btnCFA.classList.remove('btn-primary');
+            labelUnit.innerText = '%';
+        } else {
+            btnCFA.classList.add('btn-primary');
+            btnCFA.classList.remove('btn-outline-primary');
+            btnPercent.classList.add('btn-outline-primary');
+            btnPercent.classList.remove('btn-primary');
+            labelUnit.innerText = 'CFA';
+        }
+        updateDiscountCalculations();
+    }
+
+    function setItemDiscountType(type) {
+        const select = document.getElementById('selectDiscountItem');
+        const idx = parseInt(select.value);
+        if (isNaN(idx) || !tempCart[idx]) return;
+
+        tempCart[idx].discountType = type;
+        
+        const btnPercent = document.getElementById('btnItemDiscPercent');
+        const btnCFA = document.getElementById('btnItemDiscCFA');
+        const labelUnit = document.getElementById('labelItemDiscountUnit');
+
+        if (type === '%') {
+            btnPercent.classList.add('btn-primary');
+            btnPercent.classList.remove('btn-outline-primary');
+            btnCFA.classList.add('btn-outline-primary');
+            btnCFA.classList.remove('btn-primary');
+            labelUnit.innerText = '%';
+        } else {
+            btnCFA.classList.add('btn-primary');
+            btnCFA.classList.remove('btn-outline-primary');
+            btnPercent.classList.add('btn-outline-primary');
+            btnPercent.classList.remove('btn-primary');
+            labelUnit.innerText = 'CFA';
+        }
+        updateDiscountCalculations();
+    }
+
+    function loadItemDiscountDetails() {
+        const select = document.getElementById('selectDiscountItem');
+        const idx = parseInt(select.value);
+        if (isNaN(idx) || !tempCart[idx]) {
+            document.getElementById('itemDiscountConfig').classList.add('d-none');
+            return;
+        }
+
+        const item = tempCart[idx];
+        document.getElementById('itemDiscountConfig').classList.remove('d-none');
+
+        // Charger type et valeur
+        const type = item.discountType || 'CFA';
+        const val = item.discountValue || 0;
+        document.getElementById('inputItemDiscount').value = val;
+
+        const btnPercent = document.getElementById('btnItemDiscPercent');
+        const btnCFA = document.getElementById('btnItemDiscCFA');
+        const labelUnit = document.getElementById('labelItemDiscountUnit');
+
+        if (type === '%') {
+            btnPercent.classList.add('btn-primary');
+            btnPercent.classList.remove('btn-outline-primary');
+            btnCFA.classList.add('btn-outline-primary');
+            btnCFA.classList.remove('btn-primary');
+            labelUnit.innerText = '%';
+        } else {
+            btnCFA.classList.add('btn-primary');
+            btnCFA.classList.remove('btn-outline-primary');
+            btnPercent.classList.add('btn-outline-primary');
+            btnPercent.classList.remove('btn-primary');
+            labelUnit.innerText = 'CFA';
+        }
+    }
+
+    // Calculer les remises
+    function updateDiscountCalculations() {
+        // Lire valeur remise globale
+        const gVal = parseFloat(document.getElementById('inputCartDiscount').value) || 0;
+        cartDiscountValue = gVal;
+
+        // Lire valeur remise article selectionné
+        const select = document.getElementById('selectDiscountItem');
+        const idx = parseInt(select.value);
+        if (!isNaN(idx) && tempCart[idx]) {
+            const iVal = parseFloat(document.getElementById('inputItemDiscount').value) || 0;
+            tempCart[idx].discountValue = iVal;
+        }
+
+        // 1. Calculer d'abord la remise par article pour obtenir les sous-totaux intermédiaires
+        let totalOriginal = 0;
+        let totalApresItemDiscount = 0;
+        let economiesItems = 0;
+
+        tempCart.forEach(item => {
+            totalOriginal += item.original_prix_vente * item.quantite;
+
+            let prixUnitaireApresRemise = item.original_prix_vente;
+            if (item.discountValue > 0) {
+                if (item.discountType === '%') {
+                    prixUnitaireApresRemise = item.original_prix_vente * (1 - item.discountValue / 100);
+                } else {
+                    prixUnitaireApresRemise = Math.max(0, item.original_prix_vente - item.discountValue);
+                }
+            }
+            // Prix unitaire après remise d'article
+            item.prix_vente_intermediaire = prixUnitaireApresRemise;
+            totalApresItemDiscount += prixUnitaireApresRemise * item.quantite;
+            economiesItems += (item.original_prix_vente - prixUnitaireApresRemise) * item.quantite;
+        });
+
+        // 2. Calculer la remise de panier sur le total intermédiaire
+        let economiesPanier = 0;
+        if (cartDiscountValue > 0) {
+            if (cartDiscountType === '%') {
+                economiesPanier = totalApresItemDiscount * (cartDiscountValue / 100);
+            } else {
+                economiesPanier = Math.min(totalApresItemDiscount, cartDiscountValue);
+            }
+        }
+
+        const totalFinal = Math.max(0, totalApresItemDiscount - economiesPanier);
+        const economiesTotales = economiesItems + economiesPanier;
+
+        // 3. Distribuer la remise panier proportionnellement pour mettre à jour item.prix_vente final
+        tempCart.forEach(item => {
+            if (totalApresItemDiscount > 0) {
+                const partPanier = (item.prix_vente_intermediaire * item.quantite / totalApresItemDiscount) * economiesPanier;
+                item.prix_vente = Math.max(0, item.prix_vente_intermediaire - (partPanier / item.quantite));
+            } else {
+                item.prix_vente = 0;
+            }
+        });
+
+        // Mettre à jour l'UI de l'écran de remise
+        document.getElementById('discountSubtotal').innerText = formatCurrency(totalOriginal);
+        document.getElementById('discountGrandTotal').innerText = formatCurrency(totalFinal);
+        document.getElementById('labelTotalSavings').innerText = formatCurrency(economiesTotales);
+
+        // Remplir le panier de gauche de l'écran de remise
+        const itemsDiv = document.getElementById('discountCartItems');
+        itemsDiv.innerHTML = tempCart.map(item => {
+            const subOriginal = item.original_prix_vente * item.quantite;
+            const subFinal = item.prix_vente * item.quantite;
+            const hasDiscount = subFinal < subOriginal;
+            
+            return `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding: 10px 0; border-bottom: 1px solid #f1f5f9;">
+                <div>
+                    <div style="font-weight:600; font-size:0.9rem;">${item.nom}</div>
+                    <small style="color:#94a3b8;">
+                        ${item.quantite} × ${formatCurrency(item.original_prix_vente)}
+                        ${hasDiscount ? `<span class="text-danger ms-1">(${formatCurrency(item.prix_vente)})</span>` : ''}
+                    </small>
+                </div>
+                <div style="font-weight:700; text-align:right;">
+                    ${hasDiscount ? `<del style="color:#94a3b8; font-size:0.8rem; display:block;">${formatCurrency(subOriginal)}</del>` : ''}
+                    <span style="color:var(--accent);">${formatCurrency(subFinal)}</span>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function clearAllDiscounts() {
+        cartDiscountValue = 0;
+        document.getElementById('inputCartDiscount').value = 0;
+        tempCart.forEach(item => {
+            item.discountValue = 0;
+            item.prix_vente = item.original_prix_vente;
+        });
+        const inputItem = document.getElementById('inputItemDiscount');
+        if (inputItem) inputItem.value = 0;
+        updateDiscountCalculations();
+        showNotification('Remises effacées', 'info');
+    }
+
+    function applyDiscountsAndClose() {
+        // Appliquer la copie temporaire au panier réel
+        cart = tempCart;
+        updateCartDisplay();
+        
+        // Si l'écran de paiement est ouvert, mettre à jour ses totaux également
+        const total = parseFloat(document.getElementById('cartTotal').dataset.totalVal) || 0;
+        document.getElementById('screenTotalToPay').innerText = formatCurrency(total);
+        document.getElementById('simplePaymentAmountInput').value = total;
+        calculateScreenChange();
+
+        hideDiscountScreen();
+        showNotification('Remise appliquée avec succès', 'success');
+    }
+
+    let searchTimeout;
+    document.getElementById('searchInput').addEventListener('input', () => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(loadArticles, 300);
+    });
+
+    // Initialisation
+    document.querySelectorAll('.cat-btn-item').forEach(btn => {
+        if (btn.dataset.type === 'article') {
+            btn.style.display = 'inline-block';
+        } else {
+            btn.style.display = 'none';
+        }
+    });
+    updateCartUI();
+
+    // Context Menu Logic
+    const contextMenu = document.getElementById('articleContextMenu');
+    const fileInput = document.getElementById('contextMenuFileInput');
+    let currentRightClickedArticleId = null;
+
+    // Support du clic sur l'icône de la carte
+    window.openImageMenu = function(e, articleId) {
+        e.preventDefault();
+        currentRightClickedArticleId = articleId;
+        
+        contextMenu.style.display = 'block';
+        let x = e.clientX;
+        let y = e.clientY;
+        
+        if (x + contextMenu.offsetWidth > window.innerWidth) {
+            x = window.innerWidth - contextMenu.offsetWidth;
+        }
+        if (y + contextMenu.offsetHeight > window.innerHeight) {
+            y = window.innerHeight - contextMenu.offsetHeight;
+        }
+        
+        contextMenu.style.left = x + 'px';
+        contextMenu.style.top = y + 'px';
+    };
+
+    document.addEventListener('contextmenu', function(e) {
+        const articleCard = e.target && e.target.closest ? e.target.closest('.article-card') : null;
+        if (articleCard) {
+            e.preventDefault();
+            currentRightClickedArticleId = articleCard.dataset.articleId;
+            
+            contextMenu.style.display = 'block';
+            let x = e.clientX;
+            let y = e.clientY;
+            
+            if (x + contextMenu.offsetWidth > window.innerWidth) {
+                x = window.innerWidth - contextMenu.offsetWidth;
+            }
+            if (y + contextMenu.offsetHeight > window.innerHeight) {
+                y = window.innerHeight - contextMenu.offsetHeight;
+            }
+            
+            contextMenu.style.left = x + 'px';
+            contextMenu.style.top = y + 'px';
+        } else {
+            contextMenu.style.display = 'none';
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#articleContextMenu')) {
+            contextMenu.style.display = 'none';
+        }
+    });
+
+    function triggerImageUpload() {
+        contextMenu.style.display = 'none';
+        if (currentRightClickedArticleId) {
+            fileInput.click();
+        }
+    }
+
+    fileInput.addEventListener('change', function() {
+        if (this.files && this.files[0] && currentRightClickedArticleId) {
+            const formData = new FormData();
+            formData.append('image', this.files[0]);
+            
+            fetch(`/vente/update_image/${currentRightClickedArticleId}`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification('Image mise à jour', 'success');
+                    // Reload articles to show new image
+                    loadArticles();
+                } else {
+                    showNotification(data.error || 'Erreur', 'error');
+                }
+            })
+            .catch(error => showNotification('Erreur réseau', 'error'))
+            .finally(() => {
+                fileInput.value = ''; // Reset
+            });
+        }
+    });
+
+    function deleteArticleImage() {
+        contextMenu.style.display = 'none';
+        if (currentRightClickedArticleId) {
+            const formData = new FormData();
+            formData.append('action', 'delete');
+            
+            fetch(`/vente/update_image/${currentRightClickedArticleId}`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showNotification('Image supprimée', 'success');
+                    loadArticles();
+                } else {
+                    showNotification(data.error || 'Erreur', 'error');
+                }
+            })
+            .catch(error => showNotification('Erreur réseau', 'error'));
+        }
+    }
+
+</script>
+{% if devis_data %}
+<script id="initialDevisData" type="application/json">
+    {{ devis_data|tojson }}
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const dStr = document.getElementById('initialDevisData').textContent;
+        if(dStr) {
+            const data = JSON.parse(dStr);
+            // populate cart
+            cart = data.items.map(i => ({
+                id: i.id.toString(),
+                nom: i.nom,
+                prix_vente: i.prix_vente,
+                original_prix_vente: i.prix_vente,
+                prix_achat: i.prix_achat,
+                quantite: i.quantite,
+                stock: i.stock,
+                type_article: i.stock === 999999 ? 'service' : 'article',
+                discountType: 'CFA',
+                discountValue: 0
+            }));
+            
+            checkoutClientId = data.client_id;
+            
+            // Si on a un client, on essaie de mettre à jour le label
+            const sel = document.getElementById('checkoutClientSelect');
+            if(sel && checkoutClientId) {
+                sel.value = checkoutClientId;
+                checkoutClientLabel = sel.options[sel.selectedIndex]?.text || 'Client';
+                const labelEl = document.getElementById('checkoutClientLabel');
+                if (labelEl) {
+                    labelEl.innerText = checkoutClientLabel;
+                }
+            }
+            
+            // Stocker l'ID du devis pour validation plus tard
+            document.getElementById('checkoutDevisId').value = data.id;
+
+            updateCartDisplay();
+            
+            // Ouvrir l'écran de checkout automatiquement
+            setTimeout(() => {
+                showCheckoutModal();
+            }, 500);
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

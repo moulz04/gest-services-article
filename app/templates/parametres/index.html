@@ -1,0 +1,2766 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Paramètres - GestionBois{% endblock %}
+
+{% block extra_css %}
+<style>
+    .nav-pills .nav-link {
+        color: var(--text-main);
+        margin-bottom: 0;
+        border-radius: 0;
+        padding: 0.75rem 1.25rem;
+        font-weight: 500;
+        transition: all 0.2s;
+        border: none;
+        border-bottom: 1px solid #1a1a1a;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .nav-pills .nav-link:first-child {
+        border-top: 1px solid #1a1a1a;
+    }
+
+    .nav-pills .nav-link.active {
+        background: var(--primary-gradient);
+        color: whitesmoke;
+        box-shadow: 0 4px 10px rgba(102, 126, 234, 0.3);
+        border-bottom-color: transparent;
+    }
+
+    .nav-pills .nav-link:hover:not(.active) {
+        background-color: #f1f5f9;
+        transform: translateX(4px);
+    }
+
+    @media (max-width: 991px) {
+        .nav-pills {
+            display: flex !important;
+            flex-direction: row !important;
+            overflow-x: auto;
+            white-space: nowrap;
+            gap: 10px;
+            padding-bottom: 10px;
+            scrollbar-width: none;
+        }
+
+        .nav-pills::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-pills .nav-link {
+            margin-bottom: 0;
+            flex: 0 0 auto;
+        }
+    }
+
+    .card-border-top {
+        border-top: none;
+        overflow: hidden;
+    }
+
+    .card-header-premium {
+        background: var(--primary-gradient) !important;
+        color: whitesmoke !important;
+        border-bottom: none !important;
+        padding: 1.25rem 1.5rem !important;
+    }
+
+    .card-header-premium h5 {
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+
+    .table thead th {
+        background-color: #f8fafc;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 0.05em;
+        font-weight: 700;
+        color: #64748b;
+        border-top: none;
+        padding: 1rem;
+    }
+
+    .table tbody td {
+        padding: 1rem;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 0.9rem;
+    }
+
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 2rem;
+        font-weight: 600;
+        font-size: 0.75rem;
+    }
+
+    .action-btn-circle {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        transition: all 0.2s;
+    }
+
+    .action-btn-circle:hover {
+        transform: scale(1.1);
+    }
+
+    /* Stat Cards Premium */
+    .stat-card-premium {
+        background: whitesmoke;
+        border-radius: 1.25rem;
+        padding: 1.5rem;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+    }
+
+    .stat-card-premium:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    .stat-card-premium .icon-box {
+        width: 54px;
+        height: 54px;
+        border-radius: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+    }
+
+    .stat-card-premium .stat-info h6 {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.25rem;
+        color: #6c757d;
+    }
+
+    .stat-card-premium .stat-info h3 {
+        margin-bottom: 0;
+        font-weight: 800;
+    }
+
+    .stat-card-sales .icon-box {
+        background: rgba(13, 110, 253, 0.1);
+        color: #0d6efd;
+    }
+
+    .stat-card-purchase .icon-box {
+        background: rgba(108, 117, 125, 0.1);
+        color: #6c757d;
+    }
+
+    .stat-card-profit .icon-box {
+        background: rgba(25, 135, 84, 0.1);
+        color: #198754;
+    }
+
+    .stat-card-sales::after {
+        content: '';
+        position: absolute;
+        right: -20px;
+        bottom: -20px;
+        width: 100px;
+        height: 100px;
+        background: linear-gradient(135deg, transparent, rgba(13, 110, 253, 0.05));
+        border-radius: 50%;
+    }
+
+    /* Sidebar Fixe */
+    @media (min-width: 992px) {
+        .settings-sidebar-wrapper {
+            position: fixed;
+            top: 76px;
+            /* Ajustement pour la navbar si présente */
+            left: 0;
+            width: 280px;
+            height: calc(100vh - 76px);
+            z-index: 1040;
+            background-color: #f8f9fa;
+            /* Même fond clair */
+            border-right: 1px solid rgba(0, 0, 0, 0.05);
+            padding: 2rem 1rem;
+            overflow-y: auto;
+        }
+
+        .settings-main-content {
+            margin-left: 280px;
+            padding: 2rem 3rem;
+            min-height: calc(100vh - 76px);
+            background-color: white;
+        }
+    }
+
+    @media (max-width: 991px) {
+        .settings-sidebar-wrapper {
+            position: relative;
+            top: auto;
+            left: auto;
+            width: 100%;
+            height: auto;
+            border-right: none;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            padding: 1rem 1rem 0 1rem;
+            background-color: #f8f9fa;
+        }
+
+        .settings-sidebar-wrapper h4 {
+            display: none;
+        }
+
+        .settings-sidebar-wrapper .nav-pills {
+            flex-direction: row !important;
+            overflow-x: auto;
+            white-space: nowrap;
+            flex-wrap: nowrap;
+            gap: 8px;
+            padding-bottom: 1rem;
+            scrollbar-width: none;
+        }
+
+        .settings-sidebar-wrapper .nav-pills::-webkit-scrollbar {
+            display: none;
+        }
+
+        .settings-sidebar-wrapper .nav-link {
+            flex: 0 0 auto;
+            margin-bottom: 0;
+        }
+
+        .settings-main-content {
+            padding: 1.5rem;
+            margin-left: 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block container_class %}container-fluid p-0{% endblock %}
+
+{% block content %}
+<div class="settings-page-wrapper">
+    <div class="row g-0">
+        <!-- Menu latéral (Fixé à gauche sur Desktop) -->
+        <div class="col-lg-auto settings-sidebar-wrapper">
+            <div class="card border-0 bg-transparent shadow-none">
+                <div class="card-body p-0">
+                    <h4 class="mb-4 px-3"><i class="fas fa-cogs me-2"></i>Gestion</h4>
+                    <div class="nav flex-column nav-pills" id="v-pills-tab" role="tablist" aria-orientation="vertical">
+
+                        <!-- === CATALOGUE === -->
+                        <small class="text-muted text-uppercase fw-bold px-3 mb-1"
+                            style="font-size: 0.65rem; letter-spacing: 0.08em;">Catalogue</small>
+
+                        <!-- 1. Articles & Stock -->
+                        {% if current_user.has_permission('parametres_articles') or
+                        current_user.has_permission('parametres_stock') %}
+                        <button class="nav-link {{ 'active' if active_tab == 'articles' else '' }}"
+                            data-bs-toggle="pill" data-bs-target="#p-articles" type="button" role="tab"
+                            onclick="changeTab('articles')">
+                            <i class="fas fa-boxes me-2"></i>Articles & Stock
+                        </button>
+                        {% endif %}
+
+                        <!-- 1.5 Services -->
+                        {% if current_user.has_permission('parametres_articles') %}
+                        <button class="nav-link {{ 'active' if active_tab == 'services' else '' }}"
+                            data-bs-toggle="pill" data-bs-target="#p-services" type="button" role="tab"
+                            onclick="changeTab('services')">
+                            <i class="fas fa-concierge-bell me-2"></i>Services & Prestations
+                        </button>
+                        {% endif %}
+
+                        <!-- Séparateur Analyse -->
+                        {% if current_user.has_permission('vente') or current_user.has_permission('parametres_stats') %}
+                        <hr class="my-2" style="border-color: rgba(0,0,0,0.1);">
+                        <small class="text-muted text-uppercase fw-bold px-3 mb-1"
+                            style="font-size: 0.65rem; letter-spacing: 0.08em;">Analyse</small>
+                        {% endif %}
+
+                        <!-- 2. Historique Ventes -->
+                        {% if current_user.has_permission('vente') or current_user.has_permission('parametres_stats') %}
+                        <button class="nav-link {{ 'active' if active_tab == 'historique' else '' }}"
+                            data-bs-toggle="pill" data-bs-target="#p-historique" type="button" role="tab"
+                            onclick="changeTab('historique')">
+                            <i class="fas fa-history me-2"></i>Historique Ventes
+                        </button>
+                        {% endif %}
+
+                        <!-- 3. Profil/Bénéfices -->
+                        {% if current_user.has_permission('parametres_stats') %}
+                        <button class="nav-link {{ 'active' if active_tab == 'stats' else '' }}" data-bs-toggle="pill"
+                            data-bs-target="#p-benefices" type="button" role="tab" onclick="changeTab('stats')">
+                            <i class="fas fa-chart-line me-2"></i>Profil & Bénéfices
+                        </button>
+                        {% endif %}
+
+                        <!-- Séparateur Gestion -->
+                        <hr class="my-2" style="border-color: rgba(0,0,0,0.1);">
+                        <small class="text-muted text-uppercase fw-bold px-3 mb-1"
+                            style="font-size: 0.65rem; letter-spacing: 0.08em;">Gestion</small>
+
+
+                        <!-- CLIENTS -->
+                        {% if current_user.has_permission('parametres') %}
+                        <button class="nav-link {{ 'active' if active_tab == 'clients' else '' }}" data-bs-toggle="pill"
+                            data-bs-target="#p-clients" type="button" role="tab" onclick="changeTab('clients')">
+                            <i class="fas fa-user-friends me-2"></i>Clients
+                        </button>
+                        {% endif %}
+
+                        <!-- 4. Utilisateurs -->
+                        {% if current_user.has_permission('parametres_users') %}
+                        <button class="nav-link {{ 'active' if active_tab == 'users' else '' }}" data-bs-toggle="pill"
+                            data-bs-target="#p-utilisateurs" type="button" role="tab" onclick="changeTab('users')">
+                            <i class="fas fa-users me-2"></i>Utilisateurs
+                        </button>
+                        {% endif %}
+
+
+
+                        <!-- 6. Personnel / Agents -->
+                        {% if current_user.has_permission('parametres') %}
+                        <button class="nav-link {{ 'active' if active_tab == 'agents' else '' }}" data-bs-toggle="pill"
+                            data-bs-target="#p-agents" type="button" role="tab" onclick="changeTab('agents')">
+                            <i class="fas fa-user-tie me-2"></i>Personnel / Agents
+                        </button>
+                        {% endif %}
+
+                        <!-- 5. Entreprise -->
+                        {% if current_user.has_permission('parametres_entreprise') %}
+                        <button class="nav-link {{ 'active' if active_tab == 'entreprise' else '' }}"
+                            data-bs-toggle="pill" data-bs-target="#p-entreprise" type="button" role="tab"
+                            onclick="changeTab('entreprise')">
+                            <i class="fas fa-building me-2"></i>Entreprise
+                        </button>
+                        {% endif %}
+
+
+
+                        <!-- Séparateur Danger -->
+                        {% if current_user.role == 'admin' %}
+                        <hr class="my-2" style="border-color: rgba(220,53,69,0.2);">
+                        <small class="text-danger text-uppercase fw-bold px-3 mb-1"
+                            style="font-size: 0.65rem; letter-spacing: 0.08em;">Danger</small>
+
+                        <!-- 7. Réinitialisation -->
+                        <button class="nav-link {{ 'active' if active_tab == 'reset' else '' }} text-danger"
+                            data-bs-toggle="pill" data-bs-target="#p-reset" type="button" role="tab"
+                            onclick="changeTab('reset')">
+                            <i class="fas fa-exclamation-triangle me-2"></i>Réinitialisation
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                function setTab(tabName) {
+                    // Update hidden inputs in forms if present
+                    document.querySelectorAll('input[name="tab"]').forEach(input => {
+                        input.value = tabName;
+                    });
+                }
+            </script>
+        </div>
+
+        <!-- Contenu -->
+        <div class="col settings-main-content">
+            <div class="tab-content" id="v-pills-tabContent">
+
+                <!-- 1. Articles & Stock -->
+                <div class="tab-pane fade {{ 'show active' if active_tab == 'articles' else '' }}" id="p-articles">
+                    <div class="card glass-card border-0 card-border-top">
+                        <div class="card-header card-header-premium d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-boxes me-2"></i>Articles & Stock</h5>
+                            <div class="d-flex gap-2">
+                                <a href="{{ url_for('parametres.export_articles_pdf') }}"
+                                    class="btn btn-outline-light btn-sm fw-bold shadow-sm">
+                                    <i class="fas fa-file-pdf me-1"></i>Exporter PDF
+                                </a>
+                                <button class="btn btn-outline-light btn-sm fw-bold shadow-sm"
+                                    onclick="openCategorieModal()">
+                                    <i class="fas fa-tags me-1"></i>Catégories
+                                </button>
+                                <button class="btn btn-dark btn-sm shadow-sm" onclick="openArticleModal()">
+                                    <i class="fas fa-plus me-1"></i>Nouvel Article
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- Filtres -->
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-4">
+                                    <input type="text" class="form-control" placeholder="Rechercher..."
+                                        id="searchArticle">
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-select" id="filterCategorie">
+                                        <option value="">Toutes catégories</option>
+                                        {% for cat in categories %}
+                                        <option value="{{ cat.id }}">{{ cat.nom }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Tableau Articles -->
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Article</th>
+                                            <th>Catégorie</th>
+                                            <th class="text-end">Prix d'achat</th>
+                                            <th class="text-end">Prix de vente</th>
+                                            <th class="text-end">Bénéfice</th>
+                                            <th class="text-end">Stock</th>
+                                            <th class="text-center">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="articlesTableBody">
+                                        {% for article in articles %}
+                                        <tr class="article-row" data-categorie="{{ article.categorie_id }}"
+                                            data-nom="{{ article.nom|lower }}"
+                                            data-fournisseur="{{ (article.fournisseur or '')|lower }}"
+                                            data-code-barre="{{ (article.code_barre or '')|lower }}">
+                                            <td>
+                                                <div class="fw-bold">{{ article.nom }}</div>
+                                                <small class="text-muted">{{ article.fournisseur }}</small>
+                                            </td>
+                                            <td><span class="badge text-dark border shadow-sm"
+                                                    style="background: whitesmoke;">{{ article.categorie.nom }}</span>
+                                            </td>
+                                            <td class="text-end">{{ article.prix_achat|format_currency }} <small
+                                                    class="text-muted">FCFA</small></td>
+                                            <td class="text-end fw-bold text-primary">{{
+                                                article.prix_vente|format_currency }}
+                                                <small class="text-muted">FCFA</small>
+                                            </td>
+                                            <td class="text-end text-success fw-bold">{{
+                                                article.benefice_unitaire|format_currency
+                                                }} <small class="text-muted">FCFA</small></td>
+                                            <td class="text-end">
+                                                <span
+                                                    class="badge {% if article.stock <= article.stock_minimal %}bg-danger{% else %}bg-success{% endif %}">
+                                                    {{ article.stock }}
+                                                </span>
+                                            </td>
+                                            <td class="text-center">
+                                                <div class="d-flex justify-content-center gap-2">
+                                                    <button class="btn btn-sm btn-light article-action-btn"
+                                                        data-action="edit"
+                                                        data-article='{{ article.to_dict()|tojson|safe }}'
+                                                        title="Modifier">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-light stock-action-btn"
+                                                        data-article-id="{{ article.id }}"
+                                                        data-stock="{{ article.stock }}" title="Mise à jour du Stock">
+                                                        <i class="fas fa-box-open"></i>
+                                                    </button>
+                                                    <form
+                                                        action="{{ url_for('parametres.delete_article', id=article.id) }}"
+                                                        method="POST" style="display: inline;"
+                                                        onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cet article ?');">
+                                                        <button type="submit" class="btn btn-sm btn-light text-danger"
+                                                            title="Supprimer">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <!-- Pagination Articles -->
+                            <nav aria-label="Page navigation" class="mt-4">
+                                <ul class="pagination justify-content-center">
+                                    <li class="page-item {{ 'disabled' if not articles_pagination.has_prev }}">
+                                        <a class="page-link"
+                                            href="{{ url_for('parametres.index', tab='articles', page_articles=articles_pagination.prev_num) }}"
+                                            aria-label="Précédent">
+                                            <span aria-hidden="true">&laquo;</span>
+                                        </a>
+                                    </li>
+                                    {% for page_num in articles_pagination.iter_pages(left_edge=1, right_edge=1,
+                                    left_current=2, right_current=2) %}
+                                    {% if page_num %}
+                                    <li class="page-item {{ 'active' if page_num == articles_pagination.page }}">
+                                        <a class="page-link"
+                                            href="{{ url_for('parametres.index', tab='articles', page_articles=page_num) }}">{{
+                                            page_num }}</a>
+                                    </li>
+                                    {% else %}
+                                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    {% endif %}
+                                    {% endfor %}
+                                    <li class="page-item {{ 'disabled' if not articles_pagination.has_next }}">
+                                        <a class="page-link"
+                                            href="{{ url_for('parametres.index', tab='articles', page_articles=articles_pagination.next_num) }}"
+                                            aria-label="Suivant">
+                                            <span aria-hidden="true">&raquo;</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 1.5. Services -->
+                <div class="tab-pane fade {{ 'show active' if active_tab == 'services' else '' }}" id="p-services">
+                    <div class="card glass-card border-0 card-border-top">
+                        <div class="card-header card-header-premium d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-concierge-bell me-2"></i>Services & Prestations</h5>
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-outline-light btn-sm fw-bold shadow-sm"
+                                    onclick="openCategorieModal('service')">
+                                    <i class="fas fa-tags me-1"></i>Catégories
+                                </button>
+                                <button class="btn btn-dark btn-sm shadow-sm" onclick="openArticleModal('service')">
+                                    <i class="fas fa-plus me-1"></i>Nouveau Service
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- Tableau Services -->
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Service</th>
+                                            <th>Catégorie</th>
+                                            <th class="text-end">Prix de prestation</th>
+                                            <th class="text-center">Statut</th>
+                                            <th class="text-center">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for service in services %}
+                                        <tr {% if not service.actif %}style="opacity: 0.7;" {% endif %}>
+                                            <td>
+                                                <div class="fw-bold">{{ service.nom }}</div>
+                                            </td>
+                                            <td><span class="badge text-dark border shadow-sm"
+                                                    style="background: whitesmoke;">{{ service.categorie.nom }}</span>
+                                            </td>
+                                            <td class="text-end fw-bold text-primary">{{
+                                                service.prix_vente|format_currency }} <small
+                                                    class="text-muted">FCFA</small></td>
+                                            <td class="text-center">
+                                                {% if service.actif %}
+                                                <span class="badge bg-success">Actif</span>
+                                                {% else %}
+                                                <span class="badge bg-danger">Inactif</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-center">
+                                                <div class="d-flex justify-content-center gap-2">
+                                                    <button class="btn btn-sm btn-light article-action-btn"
+                                                        data-action="edit"
+                                                        data-article='{{ service.to_dict()|tojson|safe }}'
+                                                        title="Modifier">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <form
+                                                        action="{{ url_for('parametres.toggle_service_status', id=service.id) }}"
+                                                        method="POST" style="display: inline;">
+                                                        <button type="submit" class="btn btn-sm btn-light"
+                                                            title="{% if service.actif %}Désactiver{% else %}Activer{% endif %}">
+                                                            {% if service.actif %}
+                                                            <i class="fas fa-toggle-on text-success"></i>
+                                                            {% else %}
+                                                            <i class="fas fa-toggle-off text-secondary"></i>
+                                                            {% endif %}
+                                                        </button>
+                                                    </form>
+                                                    <form
+                                                        action="{{ url_for('parametres.delete_article', id=service.id) }}"
+                                                        method="POST" style="display: inline;"
+                                                        onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce service ?');">
+                                                        <button type="submit" class="btn btn-sm btn-light text-danger"
+                                                            title="Supprimer">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted">Aucun service enregistré</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <!-- Pagination Services -->
+                            <nav aria-label="Page navigation" class="mt-4">
+                                <ul class="pagination justify-content-center">
+                                    <li class="page-item {{ 'disabled' if not services_pagination.has_prev }}">
+                                        <a class="page-link"
+                                            href="{{ url_for('parametres.index', tab='services', page_services=services_pagination.prev_num) }}">&laquo;</a>
+                                    </li>
+                                    {% for page_num in services_pagination.iter_pages(left_edge=1, right_edge=1,
+                                    left_current=2, right_current=2) %}
+                                    {% if page_num %}
+                                    <li class="page-item {{ 'active' if page_num == services_pagination.page }}">
+                                        <a class="page-link"
+                                            href="{{ url_for('parametres.index', tab='services', page_services=page_num) }}">{{
+                                            page_num }}</a>
+                                    </li>
+                                    {% else %}
+                                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    {% endif %}
+                                    {% endfor %}
+                                    <li class="page-item {{ 'disabled' if not services_pagination.has_next }}">
+                                        <a class="page-link"
+                                            href="{{ url_for('parametres.index', tab='services', page_services=services_pagination.next_num) }}">&raquo;</a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Historique Ventes -->
+                <div class="tab-pane fade {{ 'show active' if active_tab == 'historique' else '' }}" id="p-historique">
+                    <div class="card glass-card border-0 card-border-top">
+                        <div class="card-header card-header-premium d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-history me-2"></i>Historique des Ventes</h5>
+                            <div class="d-flex gap-2">
+                                <a href="{{ url_for('parametres.export_historique_pdf',
+                                    date_debut=filtres.date_debut if filtres.date_debut else none,
+                                    date_fin=filtres.date_fin if filtres.date_fin else none,
+                                    client_id=filtres.client_id if filtres.client_id else none,
+                                    utilisateur_id=filtres.utilisateur_id if filtres.utilisateur_id else none,
+                                    mode_paiement=filtres.mode_paiement if filtres.mode_paiement else none,
+                                    numero_facture=filtres.numero_facture if filtres.numero_facture else none
+                                ) }}" class="btn btn-outline-light btn-sm fw-bold shadow-sm">
+                                    <i class="fas fa-file-pdf me-1"></i>Exporter Ventes PDF
+                                </a>
+                                {% if entreprise.taxe_active %}
+                                <a href="{{ url_for('parametres.export_taxes_pdf',
+                                    date_debut=filtres.date_debut if filtres.date_debut else none,
+                                    date_fin=filtres.date_fin if filtres.date_fin else none
+                                ) }}" class="btn btn-warning btn-sm fw-bold shadow-sm">
+                                    <i class="fas fa-file-invoice-dollar me-1"></i>Traçabilité Taxes PDF
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <!-- Filtres -->
+                                <div class="p-3 mb-4 rounded-3" style="background: #f8f9fa; border: 1px solid #e9ecef;">
+                                    <form method="get" action="{{ url_for('parametres.index') }}">
+                                        <input type="hidden" name="tab" value="historique">
+                                        <!-- Ligne 1 : Recherche rapide + dates + boutons -->
+                                        <div class="row g-2 mb-2 align-items-end">
+                                            <div class="col-md-3">
+                                                <label class="form-label small fw-bold text-muted mb-1">N°
+                                                    Facture</label>
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text bg-white"><i
+                                                            class="fas fa-search text-muted"></i></span>
+                                                    <input type="text" name="numero_facture"
+                                                        class="form-control form-control-sm"
+                                                        placeholder="FACT-2026-0001"
+                                                        value="{{ filtres.numero_facture }}">
+                                                </div>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label small fw-bold text-muted mb-1">Date
+                                                    début</label>
+                                                <input type="date" name="date_debut"
+                                                    class="form-control form-control-sm"
+                                                    value="{{ filtres.date_debut }}">
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label small fw-bold text-muted mb-1">Date fin</label>
+                                                <input type="date" name="date_fin" class="form-control form-control-sm"
+                                                    value="{{ filtres.date_fin }}">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label small fw-bold text-muted mb-1">Client</label>
+                                                <select name="client_id" class="form-select form-select-sm">
+                                                    <option value="">Tous les clients</option>
+                                                    {% for client in clients %}
+                                                    <option value="{{ client.id }}" {% if filtres.client_id==client.id
+                                                        %}selected{% endif %}>{{ client.nom }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <label class="form-label small fw-bold text-muted mb-1">Vendeur</label>
+                                                <select name="utilisateur_id" class="form-select form-select-sm">
+                                                    <option value="">Tous les vendeurs</option>
+                                                    {% for user in utilisateurs_for_filter %}
+                                                    <option value="{{ user.id }}" {% if filtres.utilisateur_id==user.id
+                                                        %}selected{% endif %}>{{ user.nom }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <!-- Ligne 2 : Mode paiement + boutons -->
+                                        <div class="row g-2 align-items-end">
+                                            <div class="col-md-3">
+                                                <label class="form-label small fw-bold text-muted mb-1">Mode de
+                                                    paiement</label>
+                                                <select name="mode_paiement" class="form-select form-select-sm">
+                                                    <option value="">Tous les modes</option>
+                                                    {% for mode in modes_paiement %}
+                                                    <option value="{{ mode }}" {% if filtres.mode_paiement==mode
+                                                        %}selected{% endif %}>{{ mode }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="col-md-auto ms-auto d-flex gap-2">
+                                                <button type="submit" class="btn btn-sm btn-dark px-4 shadow-sm">
+                                                    <i class="fas fa-filter me-1"></i>Appliquer les filtres
+                                                </button>
+                                                <a href="{{ url_for('parametres.index', tab='historique') }}"
+                                                    class="btn btn-sm btn-outline-secondary px-3" title="Réinitialiser">
+                                                    <i class="fas fa-undo me-1"></i>Réinitialiser
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+
+                                <!-- Résumé -->
+                                <div class="row g-4 mb-5">
+                                    <div class="col-md-{% if entreprise.taxe_active %}4{% else %}6{% endif %}">
+                                        <div class="stat-card-premium stat-card-sales">
+                                            <div class="icon-box"><i class="fas fa-shopping-bag"></i></div>
+                                            <div class="stat-info">
+                                                <h6>Total Vendu (Sélection)</h6>
+                                                <h3 class="text-primary">{{ total_ventes|format_currency }} FCFA</h3>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% if current_user.role == 'admin' %}
+                                    <div class="col-md-{% if entreprise.taxe_active %}4{% else %}6{% endif %}">
+                                        <div class="stat-card-premium stat-card-profit">
+                                            <div class="icon-box"><i class="fas fa-hand-holding-usd"></i></div>
+                                            <div class="stat-info">
+                                                <h6>Bénéfice Total (Sélection)</h6>
+                                                <h3 class="text-success">{{ total_benefice|format_currency }} FCFA</h3>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    {% if entreprise.taxe_active %}
+                                    <div class="col-md-4">
+                                        <div class="stat-card-premium stat-card-purchase">
+                                            <div class="icon-box"><i class="fas fa-file-invoice-dollar"></i></div>
+                                            <div class="stat-info">
+                                                <h6>Taxes Collectées (Sélection)</h6>
+                                                <h3 class="text-warning">{{ total_taxes|format_currency }} FCFA</h3>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>N° Facture</th>
+                                                <th>Date</th>
+                                                <th>Client</th>
+                                                <th>Vendeur</th> <!-- Added Vendor Column -->
+                                                <th>Montant</th>
+                                                {% if entreprise.taxe_active %}
+                                                <th>Taxe</th>
+                                                {% endif %}
+                                                {% if current_user.role == 'admin' %}
+                                                <th>Bénéfice</th>
+                                                {% endif %}
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for vente in ventes %}
+                                            <tr>
+                                                <td>{{ vente.numero_facture }}</td>
+                                                <td>{{ vente.date_vente.strftime('%d/%m/%Y %H:%M') }}</td>
+                                                <td>{{ vente.client.nom if vente.client else 'Occasionnel' }}</td>
+                                                <td>{{ vente.utilisateur.nom if vente.utilisateur else 'Inconnu' }}</td>
+                                                <!-- Show User -->
+                                                <td>{{ vente.total_ttc|format_currency }} FCFA</td>
+                                                {% if entreprise.taxe_active %}
+                                                <td class="text-warning fw-bold">{{ vente.montant_taxe|format_currency
+                                                    }} FCFA</td>
+                                                {% endif %}
+                                                {% if current_user.role == 'admin' %}
+                                                <td class="text-success fw-bold">{{ vente.benefice_total|format_currency
+                                                    }} FCFA
+                                                </td>
+                                                {% endif %}
+                                                <td>
+                                                    <a href="{{ url_for('vente.telecharger_facture', vente_id=vente.id, retour=request.full_path) }}"
+                                                        class="btn btn-sm btn-outline-primary d-flex align-items-center gap-2"
+                                                        target="_blank" title="Voir la facture">
+                                                        <i class="fas fa-eye"></i> Voir Facture
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                            {% else %}
+                                            <tr>
+                                                <td colspan="7" class="text-center">Aucune vente trouvée</td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <!-- Pagination Ventes -->
+                                <nav aria-label="Page navigation" class="mt-4">
+                                    <ul class="pagination justify-content-center">
+                                        <li class="page-item {{ 'disabled' if not ventes_pagination.has_prev }}">
+                                            <a class="page-link"
+                                                href="{{ url_for('parametres.index', tab='historique', page_ventes=ventes_pagination.prev_num, date_debut=filtres.date_debut, date_fin=filtres.date_fin, client_id=filtres.client_id, utilisateur_id=filtres.utilisateur_id, mode_paiement=filtres.mode_paiement, numero_facture=filtres.numero_facture) }}"
+                                                aria-label="Précédent">
+                                                <span aria-hidden="true">&laquo;</span>
+                                            </a>
+                                        </li>
+                                        {% for page_num in ventes_pagination.iter_pages(left_edge=1, right_edge=1,
+                                        left_current=2, right_current=2) %}
+                                        {% if page_num %}
+                                        <li class="page-item {{ 'active' if page_num == ventes_pagination.page }}">
+                                            <a class="page-link"
+                                                href="{{ url_for('parametres.index', tab='historique', page_ventes=page_num, date_debut=filtres.date_debut, date_fin=filtres.date_fin, client_id=filtres.client_id, utilisateur_id=filtres.utilisateur_id, mode_paiement=filtres.mode_paiement, numero_facture=filtres.numero_facture) }}">{{
+                                                page_num }}</a>
+                                        </li>
+                                        {% else %}
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                        {% endif %}
+                                        {% endfor %}
+                                        <li class="page-item {{ 'disabled' if not ventes_pagination.has_next }}">
+                                            <a class="page-link"
+                                                href="{{ url_for('parametres.index', tab='historique', page_ventes=ventes_pagination.next_num, date_debut=filtres.date_debut, date_fin=filtres.date_fin, client_id=filtres.client_id, utilisateur_id=filtres.utilisateur_id, mode_paiement=filtres.mode_paiement, numero_facture=filtres.numero_facture) }}"
+                                                aria-label="Suivant">
+                                                <span aria-hidden="true">&raquo;</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Profil/Bénéfices -->
+                <div class="tab-pane fade {{ 'show active' if active_tab == 'stats' else '' }}" id="p-benefices">
+                    <div class="card glass-card border-0 card-border-top shadow-sm">
+                        <div class="card-header card-header-premium d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Statistiques & Bénéfices</h5>
+                            <div class="d-flex gap-2">
+                                <a href="{{ url_for('parametres.export_stats_pdf',
+                                    date_debut=filtres.date_debut if filtres.date_debut else none,
+                                    date_fin=filtres.date_fin if filtres.date_fin else none,
+                                    client_id=filtres.client_id if filtres.client_id else none,
+                                    utilisateur_id=filtres.utilisateur_id if filtres.utilisateur_id else none,
+                                    mode_paiement=filtres.mode_paiement if filtres.mode_paiement else none
+                                ) }}" class="btn btn-outline-light btn-sm fw-bold shadow-sm">
+                                    <i class="fas fa-file-pdf me-1"></i>Télécharger Rapport
+                                </a>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- Filtres -->
+                            <div class="p-3 mb-4 rounded-3" style="background: #f8f9fa; border: 1px solid #e9ecef;">
+                                <form method="get" action="{{ url_for('parametres.index') }}">
+                                    <input type="hidden" name="tab" value="stats">
+                                    <!-- Ligne 1 : Dates + Client + Vendeur -->
+                                    <div class="row g-2 mb-2 align-items-end">
+                                        <div class="col-md-3">
+                                            <label class="form-label small fw-bold text-muted mb-1">Date début</label>
+                                            <input type="date" name="date_debut" class="form-control form-control-sm"
+                                                value="{{ filtres.date_debut }}">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label small fw-bold text-muted mb-1">Date fin</label>
+                                            <input type="date" name="date_fin" class="form-control form-control-sm"
+                                                value="{{ filtres.date_fin }}">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label small fw-bold text-muted mb-1">Client</label>
+                                            <select name="client_id" class="form-select form-select-sm text-dark">
+                                                <option value="">Tous les clients</option>
+                                                {% for client in clients %}
+                                                <option value="{{ client.id }}" {% if filtres.client_id==client.id
+                                                    %}selected{% endif %}>{{ client.nom }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label small fw-bold text-muted mb-1">Vendeur</label>
+                                            <select name="utilisateur_id" class="form-select form-select-sm">
+                                                <option value="">Tous les vendeurs</option>
+                                                {% for user in utilisateurs_for_filter %}
+                                                <option value="{{ user.id }}" {% if filtres.utilisateur_id==user.id
+                                                    %}selected{% endif %}>{{ user.nom }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <!-- Ligne 2 : Mode paiement + boutons -->
+                                    <div class="row g-2 align-items-end">
+                                        <div class="col-md-3">
+                                            <label class="form-label small fw-bold text-muted mb-1">Mode de
+                                                paiement</label>
+                                            <select name="mode_paiement" class="form-select form-select-sm">
+                                                <option value="">Tous les modes</option>
+                                                {% for mode in modes_paiement %}
+                                                <option value="{{ mode }}" {% if filtres.mode_paiement==mode
+                                                    %}selected{% endif %}>{{ mode }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-md-auto ms-auto d-flex gap-2">
+                                            <button type="submit" class="btn btn-sm btn-dark px-4 shadow-sm">
+                                                <i class="fas fa-filter me-1"></i>Appliquer les filtres
+                                            </button>
+                                            <a href="{{ url_for('parametres.index', tab='stats') }}"
+                                                class="btn btn-sm btn-outline-secondary px-3" title="Réinitialiser">
+                                                <i class="fas fa-undo me-1"></i>Réinitialiser
+                                            </a>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div class="row g-4 mb-5">
+                                <div class="col-md-4">
+                                    <div class="stat-card-premium stat-card-sales">
+                                        <div class="icon-box"><i class="fas fa-shopping-cart"></i></div>
+                                        <div class="stat-info">
+                                            <h6>Total Ventes</h6>
+                                            <h3 class="text-primary">{{ stats.total_ventes|format_currency }} FCFA</h3>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="stat-card-premium stat-card-purchase">
+                                        <div class="icon-box"><i class="fas fa-box-open"></i></div>
+                                        <div class="stat-info">
+                                            <h6>Total Achat</h6>
+                                            <h3 class="text-secondary">{{ stats.total_achats|format_currency }} FCFA
+                                            </h3>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="stat-card-premium stat-card-profit">
+                                        <div class="icon-box"><i class="fas fa-hand-holding-usd"></i></div>
+                                        <div class="stat-info">
+                                            <h6>Bénéfice Net</h6>
+                                            <h3 class="text-success">{{ stats.total_benefices|format_currency }} FCFA
+                                            </h3>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Ici on pourrait ajouter des graphiques -->
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Facture</th>
+                                            <th>Date</th>
+                                            <th>Client</th>
+                                            <th>Vendeur</th>
+                                            <th>Montant Vente</th>
+                                            <th>Montant Achat</th>
+                                            <th>Bénéfice</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for vente in ventes %}
+                                        <tr>
+                                            <td>{{ vente.numero_facture }}</td>
+                                            <td>{{ vente.date_vente.strftime('%d/%m/%Y %H:%M') }}</td>
+                                            <td>{{ vente.client.nom if vente.client else 'Occasionnel' }}</td>
+                                            <td>{{ vente.utilisateur.nom if vente.utilisateur else 'Inconnu' }}</td>
+                                            <td>{{ vente.total_ttc|format_currency }} FCFA</td>
+                                            <td>{{ (vente.total_ttc - vente.benefice_total)|format_currency }} FCFA</td>
+                                            <td class="text-success fw-bold">{{ vente.benefice_total|format_currency }}
+                                                FCFA</td>
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="7" class="text-center">Aucune donnée pour cette période</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <!-- Pagination Stats -->
+                            <nav aria-label="Page navigation" class="mt-4">
+                                <ul class="pagination justify-content-center">
+                                    <li class="page-item {{ 'disabled' if not ventes_pagination.has_prev }}">
+                                        <a class="page-link"
+                                            href="{{ url_for('parametres.index', tab='stats', page_ventes=ventes_pagination.prev_num, date_debut=filtres.date_debut, date_fin=filtres.date_fin, client_id=filtres.client_id, utilisateur_id=filtres.utilisateur_id, mode_paiement=filtres.mode_paiement) }}"
+                                            aria-label="Précédent">
+                                            <span aria-hidden="true">&laquo;</span>
+                                        </a>
+                                    </li>
+                                    {% for page_num in ventes_pagination.iter_pages(left_edge=1, right_edge=1,
+                                    left_current=2, right_current=2) %}
+                                    {% if page_num %}
+                                    <li class="page-item {{ 'active' if page_num == ventes_pagination.page }}">
+                                        <a class="page-link"
+                                            href="{{ url_for('parametres.index', tab='stats', page_ventes=page_num, date_debut=filtres.date_debut, date_fin=filtres.date_fin, client_id=filtres.client_id, utilisateur_id=filtres.utilisateur_id, mode_paiement=filtres.mode_paiement) }}">{{
+                                            page_num }}</a>
+                                    </li>
+                                    {% else %}
+                                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    {% endif %}
+                                    {% endfor %}
+                                    <li class="page-item {{ 'disabled' if not ventes_pagination.has_next }}">
+                                        <a class="page-link"
+                                            href="{{ url_for('parametres.index', tab='stats', page_ventes=ventes_pagination.next_num, date_debut=filtres.date_debut, date_fin=filtres.date_fin, client_id=filtres.client_id, utilisateur_id=filtres.utilisateur_id, mode_paiement=filtres.mode_paiement) }}"
+                                            aria-label="Suivant">
+                                            <span aria-hidden="true">&raquo;</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </nav>
+                            <div class="alert alert-info mt-3">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Statistiques calculées sur la période sélectionnée.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Utilisateurs -->
+                <div class="tab-pane fade {{ 'show active' if active_tab == 'users' else '' }}" id="p-utilisateurs">
+                    <div class="card glass-card border-0 card-border-top">
+                        <div class="card-header card-header-premium d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-users me-2"></i>Gestion Utilisateurs</h5>
+                            <button class="btn btn-dark btn-sm shadow-sm" onclick="openUserModal()">
+                                <i class="fas fa-user-plus me-1"></i>Ajouter
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Nom</th>
+                                        <th>Rôle</th>
+                                        <th>Statut</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for user in utilisateurs_for_table %}
+                                    <tr>
+                                        <td>{{ user.nom }}</td>
+                                        <td>
+                                            {% if user.role == 'admin' %}
+                                            <span class="status-badge bg-danger bg-opacity-10 text-danger">Admin</span>
+                                            {% else %}
+                                            <span
+                                                class="status-badge bg-info bg-opacity-10 text-info">Utilisateur</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if user.actif %}
+                                            <span
+                                                class="status-badge bg-success bg-opacity-10 text-success">Actif</span>
+                                            {% else %}
+                                            <span
+                                                class="status-badge bg-secondary bg-opacity-10 text-secondary">Inactif</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if user.id != current_user.id %}
+                                            <div class="d-flex gap-1">
+                                                <button
+                                                    class="action-btn-circle btn btn-outline-warning user-action-btn"
+                                                    data-action="edit" data-user-id="{{ user.id }}">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button class="action-btn-circle btn btn-outline-danger user-action-btn"
+                                                    data-action="delete" data-user-id="{{ user.id }}"
+                                                    data-user-name='{{ user.nom|tojson|safe }}'>
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </div>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Entreprise -->
+                <div class="tab-pane fade {{ 'show active' if active_tab == 'entreprise' else '' }}" id="p-entreprise">
+                    <div class="card glass-card border-0 card-border-top">
+                        <div class="card-header card-header-premium">
+                            <h5 class="mb-0"><i class="fas fa-building me-2"></i>Informations Entreprise</h5>
+                        </div>
+                        <div class="card-body">
+                            <form action="{{ url_for('parametres.update_entreprise') }}" method="POST"
+                                enctype="multipart/form-data">
+                                <div class="row align-items-center mb-3">
+                                    <div class="col-md-3 text-center">
+                                        {% if entreprise.logo_path %}
+                                        <img src="{{ url_for('static', filename=entreprise.logo_path) }}" alt="Logo"
+                                            class="img-thumbnail mb-2" style="max-height: 100px;">
+                                        {% else %}
+                                        <div class="bg-light border rounded d-flex align-items-center justify-content-center mb-2"
+                                            style="height: 100px;">
+                                            <i class="fas fa-image fa-3x text-muted"></i>
+                                        </div>
+                                        {% endif %}
+                                        <div class="small text-muted">Logo Entreprise</div>
+                                    </div>
+                                    <div class="col-md-9">
+                                        <div class="mb-3">
+                                            <label class="form-label">Nom de l'entreprise</label>
+                                            <input type="text" name="nom" class="form-control"
+                                                value="{{ entreprise.nom }}" required>
+                                        </div>
+                                        <div class="mb-0">
+                                            <label class="form-label">Logo (PNG, JPG)</label>
+                                            <input type="file" name="logo" class="form-control" accept="image/*">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Adresse</label>
+                                    <textarea name="adresse" class="form-control"
+                                        rows="2">{{ entreprise.adresse }}</textarea>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Téléphone</label>
+                                        <input type="text" name="telephone" class="form-control"
+                                            value="{{ entreprise.telephone }}">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Email (facultatif)</label>
+                                        <input type="email" name="email" class="form-control"
+                                            value="{{ entreprise.email }}">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Site Web</label>
+                                    <input type="text" name="site_web" class="form-control"
+                                        value="{{ entreprise.site_web }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Note / Mentions en bas de facture (ex: Merci de votre
+                                        confiance, conditions de paiement...)</label>
+                                    <textarea name="note_pied_page" class="form-control"
+                                        rows="3">{{ entreprise.note_pied_page }}</textarea>
+                                </div>
+
+                                <!-- ===== MOYENS DE PAIEMENT ===== -->
+                                <div class="card border-0 rounded-4 mb-4 p-4"
+                                    style="background:#f8fafc; border-left: 4px solid #0ea5e9 !important;">
+                                    <div class="d-flex align-items-center gap-3 mb-3">
+                                        <div class="rounded-3 d-flex align-items-center justify-content-center"
+                                            style="width:42px;height:42px;background:#0ea5e9;">
+                                            <i class="fas fa-credit-card text-white"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="fw-bold mb-0" style="color:#0f172a;">Moyens de paiement</h6>
+                                            <small class="text-muted">Utilisés dans le checkout des ventes et les
+                                                filtres</small>
+                                        </div>
+                                    </div>
+
+                                    <div id="modesPaiementList" class="d-flex flex-wrap gap-2 mb-3">
+                                        {% for mode in modes_paiement %}
+                                        <div class="d-flex align-items-center gap-2 rounded-3 px-3 py-2"
+                                            style="background:#fff;border:1px solid #e2e8f0;">
+                                            <span class="fw-semibold">{{ mode }}</span>
+                                            <button type="button" class="btn btn-sm btn-link text-danger p-0"
+                                                onclick="removePaymentMode(this)" title="Supprimer">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                            <input type="hidden" name="modes_paiement[]" value="{{ mode }}">
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+
+                                    <div class="input-group">
+                                        <input type="text" id="newPaymentModeInput" class="form-control"
+                                            placeholder="Ajouter un moyen de paiement">
+                                        <button type="button" class="btn btn-primary" onclick="addPaymentMode()">
+                                            <i class="fas fa-plus me-1"></i>Ajouter
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- ===== CONFIGURATION TAXE ===== -->
+                                <div class="card border-0 rounded-4 mb-4 p-4"
+                                    style="background: linear-gradient(135deg, #f0f4ff 0%, #e8f0fe 100%); border-left: 4px solid #4f46e5 !important; border-left-style: solid !important;">
+                                    <div class="d-flex align-items-center gap-3 mb-3">
+                                        <div class="rounded-3 d-flex align-items-center justify-content-center"
+                                            style="width:42px;height:42px;background:#4f46e5;">
+                                            <i class="fas fa-percentage text-white"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="fw-bold mb-0" style="color:#1e1b4b;">Configuration de la Taxe
+                                            </h6>
+                                            <small class="text-muted">Applicable lors des ventes et devis</small>
+                                        </div>
+                                    </div>
+
+                                    <!-- Activation switch -->
+                                    <div class="d-flex align-items-center justify-content-between p-3 rounded-3 mb-3"
+                                        style="background:#fff;">
+                                        <div>
+                                            <div class="fw-semibold">Activer la taxe sur les ventes</div>
+                                            <small class="text-muted">Un bouton sera disponible dans le panier pour
+                                                appliquer la taxe à la demande</small>
+                                        </div>
+                                        <div class="form-check form-switch ms-3 mb-0">
+                                            <input class="form-check-input" type="checkbox" name="taxe_active"
+                                                id="taxeActiveSwitch" value="1"
+                                                style="width:3rem;height:1.5rem;cursor:pointer;" {% if
+                                                entreprise.taxe_active %}checked{% endif %}
+                                                onchange="toggleTaxeConfig()">
+                                        </div>
+                                    </div>
+
+                                    <!-- Taux config (shown only when active) -->
+                                    <div id="taxeConfigBlock" {% if not entreprise.taxe_active %}style="display:none;"
+                                        {% endif %}>
+                                        <div class="row g-3 align-items-center">
+                                            <div class="col-md-5">
+                                                <label class="form-label fw-semibold small text-muted mb-1">Taux de taxe
+                                                    (%)</label>
+                                                <div class="input-group">
+                                                    <input type="number" name="taux_taxe" id="tauxTaxeInput"
+                                                        class="form-control fw-bold" style="font-size:1.2rem;"
+                                                        value="{{ entreprise.taux_taxe|int if entreprise.taux_taxe else 0 }}"
+                                                        min="0" max="100" step="0.1" oninput="updateTaxePreview()">
+                                                    <span class="input-group-text fw-bold">%</span>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-7">
+                                                <label class="form-label fw-semibold small text-muted mb-1">Aperçu sur
+                                                    10 000 FCFA</label>
+                                                <div class="p-3 rounded-3 text-center" style="background:#fff;">
+                                                    <span class="text-muted small">10 000 + </span>
+                                                    <span class="fw-bold text-primary" id="taxePreviewAmount">0</span>
+                                                    <span class="text-muted small"> FCFA de taxe = </span>
+                                                    <span class="fw-bold text-success" id="taxePreviewTotal">10
+                                                        000</span>
+                                                    <span class="text-muted small"> FCFA</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="mt-3 p-2 rounded-3 d-flex align-items-center gap-2"
+                                            style="background:#e0e7ff;">
+                                            <i class="fas fa-info-circle text-primary"></i>
+                                            <small class="text-primary fw-semibold">La taxe s'applique article par
+                                                article uniquement si vous l'activez lors de la vente via le bouton
+                                                <span class="badge" style="background:#4f46e5;">TVA %</span></small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-dark shadow-sm px-4">
+                                    <i class="fas fa-save me-1"></i>Enregistrer les modifications
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CLIENTS -->
+                <div class="tab-pane fade {{ 'show active' if active_tab == 'clients' else '' }}" id="p-clients">
+                    <div class="card glass-card border-0 card-border-top">
+                        <div class="card-header card-header-premium d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-user-friends me-2"></i>Gestion des Clients</h5>
+                            <button class="btn btn-dark btn-sm shadow-sm" onclick="openClientModal()">
+                                <i class="fas fa-plus me-1"></i>Nouveau Client
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Nom</th>
+                                            <th>Téléphone</th>
+                                            <th>Adresse</th>
+                                            <th>N° CNI</th>
+                                            <th>Statut</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% if clients %}
+                                        {% for client in clients %}
+                                        <tr>
+                                            <td>
+                                                <div class="fw-bold">{{ client.nom }}</div>
+                                                <div class="small text-muted">Créé le {{
+                                                    client.date_creation.strftime('%d/%m/%Y') }}</div>
+                                            </td>
+                                            <td>{{ client.telephone or '-' }}</td>
+                                            <td>
+                                                <div class="text-truncate" style="max-width: 200px;"
+                                                    title="{{ client.adresse or '' }}">
+                                                    {{ client.adresse or '-' }}
+                                                </div>
+                                            </td>
+                                            <td><span class="text-muted small">{{ client.cni or '-' }}</span></td>
+                                            <td>
+                                                {% if client.actif %}
+                                                <span class="badge bg-success">Actif</span>
+                                                {% else %}
+                                                <span class="badge bg-danger">Inactif</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <div class="btn-group">
+                                                    <button class="btn btn-sm btn-outline-warning client-action-btn"
+                                                        data-action="edit" data-client-id="{{ client.id }}">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-danger client-action-btn"
+                                                        data-action="delete" data-client-id="{{ client.id }}"
+                                                        data-client-name='{{ client.nom|tojson|safe }}'>
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="6" class="text-center py-4 text-muted">Aucun client enregistré.
+                                            </td>
+                                        </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- 6. Agents -->
+                <div class="tab-pane fade {{ 'show active' if active_tab == 'agents' else '' }}" id="p-agents">
+                    <div class="card glass-card border-0 card-border-top">
+                        <div class="card-header card-header-premium d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-user-tie me-2"></i>Gestion du Personnel</h5>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a href="{{ url_for('parametres.pointage_interface') }}"
+                                    class="btn btn-outline-light btn-sm fw-bold shadow-sm">
+                                    <i class="fas fa-clock me-1 text-info"></i>Pointage
+                                </a>
+                                <button class="btn btn-outline-light btn-sm fw-bold shadow-sm"
+                                    onclick="openPresenceReportModal()">
+                                    <i class="fas fa-calendar-check me-1"></i>Rapport
+                                </button>
+                                <button class="btn btn-outline-light btn-sm fw-bold shadow-sm"
+                                    onclick="openCongeModal()">
+                                    <i class="fas fa-plus me-1 text-warning"></i>Congé
+                                </button>
+                                <button class="btn btn-outline-light btn-sm fw-bold shadow-sm"
+                                    onclick="openCongeListModal()">
+                                    <i class="fas fa-list me-1"></i>Historique Congés
+                                </button>
+                                <button class="btn btn-dark btn-sm shadow-sm" onclick="openAgentModal()">
+                                    <i class="fas fa-user-plus me-1"></i>Ajouter
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Agent</th>
+                                            <th>Spécialité</th>
+                                            <th>Téléphone</th>
+                                            <th>Code-barre</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for agent in agents %}
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <img src="{{ url_for('static', filename=agent.photo_path if agent.photo_path else 'img/default-avatar.png') }}"
+                                                        class="rounded-circle me-3" width="40" height="40" alt=""
+                                                        onerror="this.src='/static/img/default-avatar.png'">
+                                                    <div>
+                                                        <div class="fw-bold">{{ agent.nom_complet }}</div>
+                                                        <small class="text-muted">{{ agent.adresse or '-' }}</small>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td><span class="badge bg-light text-dark">{{ agent.specialite or '-'
+                                                    }}</span></td>
+                                            <td>{{ agent.telephone or '-' }}</td>
+                                            <td><code>{{ agent.code_barre }}</code></td>
+                                            <td>
+                                                <div class="d-flex gap-1 justify-content-center">
+                                                    <a href="{{ url_for('parametres.telecharger_carte_agent', id=agent.id) }}"
+                                                        class="action-btn-circle btn btn-outline-primary"
+                                                        title="Télécharger la Carte">
+                                                        <i class="fas fa-id-card"></i>
+                                                    </a>
+                                                    <button
+                                                        class="action-btn-circle btn btn-outline-warning agent-action-btn"
+                                                        data-action="edit" data-agent='{{ {
+                                                                "id": agent.id,
+                                                                "nom_complet": agent.nom_complet,
+                                                                "telephone": agent.telephone,
+                                                                "adresse": agent.adresse,
+                                                                "specialite": agent.specialite,
+                                                                "heure_arrivee": agent.heure_arrivee_prevue.strftime("%H:%M") if agent.heure_arrivee_prevue else "08:00",
+                                                                "heure_depart": agent.heure_depart_prevu.strftime("%H:%M") if agent.heure_depart_prevu else "17:00",
+                                                                "jours": agent.jours_travail or "0,1,2,3,4,5"
+                                                            }|tojson|safe }}'>
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button
+                                                        class="action-btn-circle btn btn-outline-danger agent-action-btn"
+                                                        data-action="delete" data-agent-id="{{ agent.id }}"
+                                                        data-agent-name='{{ agent.nom_complet|tojson|safe }}'>
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td colspan="5" class="text-center py-4 text-muted">Aucun agent enregistré.
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7. Réinitialisation -->
+                {% if current_user.role == 'admin' %}
+                <div class="tab-pane fade {{ 'show active' if active_tab == 'reset' else '' }}" id="p-reset">
+                    <div class="card glass-card border-0 border-danger">
+                        <div class="card-header bg-danger text-white">
+                            <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Réinitialisation des
+                                données</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-warning">
+                                <h6 class="alert-heading font-weight-bold"><i
+                                        class="fas fa-exclamation-circle me-2"></i>Attention : Action irréversible</h6>
+                                <p class="mb-0">La réinitialisation supprimera définitivement les données sélectionnées
+                                    de la base de données. Assurez-vous d'avoir effectué une sauvegarde si nécessaire.
+                                </p>
+                            </div>
+
+                            <form action="{{ url_for('parametres.reset_data') }}" method="POST"
+                                onsubmit="return confirmReset()">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Option de réinitialisation</label>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="radio" name="reset_option"
+                                            id="resetTransactions" value="transactions" checked>
+                                        <label class="form-check-label" for="resetTransactions">
+                                            Supprimer uniquement les transactions (Ventes, Dépenses, Clients)
+                                            <div class="small text-muted">Garde les produits et les catégories intacts.
+                                            </div>
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="reset_option" id="resetAll"
+                                            value="all">
+                                        <label class="form-check-label text-danger fw-bold" for="resetAll">
+                                            Supprimer TOUT le contenu
+                                            <div class="small text-muted">Supprime les transactions, clients, produits
+                                                et catégories.</div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="mb-4 col-md-4">
+                                    <label class="form-label fw-bold">Code de confirmation</label>
+                                    <input type="password" name="password" class="form-control"
+                                        placeholder="Entrez le code pour valider" required>
+                                    <small class="text-muted">L'action ne sera exécutée que si le code est
+                                        correct.</small>
+                                </div>
+
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="fas fa-trash-alt me-2"></i>Réinitialiser maintenant
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <script>
+                    function confirmReset() {
+                        return confirm("ÊTES-VOUS ABSOLUMENT SÛR ? Cette action supprimera définitivement vos données.");
+                    }
+                </script>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Modal Catégorie -->
+        <div class="modal fade" id="categorieModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="categorieModalTitle">Nouvelle Catégorie</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form action="{{ url_for('parametres.save_categorie') }}" method="POST">
+                            <input type="hidden" name="id" id="categorieId">
+                            <input type="hidden" name="type_categorie" id="categorieType" value="article">
+                            <div class="mb-3">
+                                <label class="form-label">Nom de la catégorie</label>
+                                <input type="text" name="nom" id="categorieNom" class="form-control" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Enregistrer</button>
+                        </form>
+
+                        <hr>
+
+                        <div id="listCatArticles">
+                            <h6>Catégories existantes</h6>
+                            <ul class="list-group">
+                                {% for cat in categories %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    {{ cat.nom }}
+                                    <div>
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-secondary categorie-action-btn"
+                                            data-action="edit" data-cat-id="{{ cat.id }}"
+                                            data-cat-name='{{ cat.nom|tojson|safe }}' data-cat-type="article">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-danger categorie-action-btn ms-1"
+                                            data-action="delete" data-cat-id="{{ cat.id }}"
+                                            data-cat-name='{{ cat.nom|tojson|safe }}' data-cat-type="article">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+
+                        <div id="listCatServices" style="display:none;">
+                            <h6>Catégories de services existantes</h6>
+                            <ul class="list-group">
+                                {% for cat in categories_service %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    {{ cat.nom }}
+                                    <div>
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-secondary categorie-action-btn"
+                                            data-action="edit" data-cat-id="{{ cat.id }}"
+                                            data-cat-name='{{ cat.nom|tojson|safe }}' data-cat-type="service">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-danger categorie-action-btn ms-1"
+                                            data-action="delete" data-cat-id="{{ cat.id }}"
+                                            data-cat-name='{{ cat.nom|tojson|safe }}' data-cat-type="service">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Article (Ajout/Modif) -->
+        <div class="modal fade" id="articleModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="articleModalTitle">Article</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                        <form id="articleForm" action="{{ url_for('parametres.save_article') }}" method="POST"
+                            enctype="multipart/form-data">
+                            <input type="hidden" name="id" id="articleId">
+                            <input type="hidden" name="type_article" id="articleType" value="article">
+                            <div class="mb-3">
+                                <label class="form-label">Nom</label>
+                                <input type="text" name="nom" id="articleNom" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Catégorie</label>
+                                <select name="categorie_id" id="articleCategorie" class="form-select" required>
+                                    <!-- Options will be populated by JS -->
+                                </select>
+                                <template id="optsCatArticles">
+                                    {% for cat in categories %}
+                                    <option value="{{ cat.id }}">{{ cat.nom }}</option>
+                                    {% endfor %}
+                                </template>
+                                <template id="optsCatServices">
+                                    {% for cat in categories_service %}
+                                    <option value="{{ cat.id }}">{{ cat.nom }}</option>
+                                    {% endfor %}
+                                </template>
+                            </div>
+                            <div class="mb-3 only-article">
+                                <label class="form-label">Code Barre (Facultatif)</label>
+                                <input type="text" name="code_barre" id="articleCodeBarre" class="form-control"
+                                    placeholder="Scan ou saisie manuelle">
+                            </div>
+                            <div class="row only-article">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Fournisseur (Facultatif)</label>
+                                    <input type="text" name="fournisseur" id="articleFournisseur" class="form-control"
+                                        placeholder="Nom du fournisseur">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Téléphone Fournisseur (Facultatif)</label>
+                                    <input type="text" name="contact_fournisseur" id="articleContactFournisseur"
+                                        class="form-control" placeholder="+221 XX XXX XX XX">
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-6 mb-3 only-article">
+                                    <label class="form-label">Prix Achat</label>
+                                    <input type="number" name="prix_achat" id="articlePrixAchat" class="form-control">
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <label class="form-label">Prix Prestation/Vente</label>
+                                    <input type="number" name="prix_vente" id="articlePrixVente" class="form-control"
+                                        required>
+                                </div>
+                            </div>
+                            <div class="row only-article">
+                                <div class="col-6 mb-3">
+                                    <label class="form-label">Stock Initial</label>
+                                    <input type="number" name="stock_initial" id="articleStockInitial"
+                                        class="form-control" value="0">
+                                    <small class="text-muted d-none" id="stockInitialHelp">Uniquement à la
+                                        création</small>
+                                </div>
+                                <div class="col-6 mb-3">
+                                    <label class="form-label">Seuil alerte</label>
+                                    <input type="number" name="stock_minimal" id="articleStockMin" class="form-control"
+                                        value="5">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Image (Optionnelle)</label>
+                                <input type="file" name="image" id="articleImage" class="form-control" accept="image/*">
+                                <div id="currentImageContainer" class="mt-2 d-none">
+                                    <p class="small text-muted mb-1">Image actuelle :</p>
+                                    <img id="currentImagePreview" src="" alt="Aperçu" class="img-thumbnail mb-2"
+                                        style="max-height: 100px;">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="delete_image"
+                                            id="deleteImage">
+                                        <label class="form-check-label text-danger" for="deleteImage">
+                                            Supprimer l'image actuelle
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Enregistrer</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Stock -->
+        <div class="modal fade" id="stockModal" tabindex="-1">
+            <div class="modal-dialog modal-sm">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Mise à jour Stock</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form action="{{ url_for('parametres.update_stock') }}" method="POST">
+                            <input type="hidden" name="id" id="stockArticleId">
+                            <div class="mb-3">
+                                <label class="form-label">Quantité actuelle</label>
+                                <input type="number" name="stock" id="stockQuantite" class="form-control" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Mettre à jour</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- Modal User -->
+        <div class="modal fade" id="userModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="userModalTitle">Utilisateur</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form action="{{ url_for('parametres.save_utilisateur') }}" method="POST">
+                            <input type="hidden" name="id" id="userId">
+                            <div class="mb-3">
+                                <label class="form-label">Nom</label>
+                                <input type="text" name="nom" id="userNom" class="form-control" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Mot de passe</label>
+                                <input type="password" name="password" id="userPassword" class="form-control">
+                                <small class="text-muted" id="userPasswordHelp">Laissez vide pour ne pas changer</small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Permissions</label>
+                                <div class="form-check">
+                                    <input class="form-check-input permission-check" type="checkbox" name="permissions"
+                                        value="vente" id="permVente">
+                                    <label class="form-check-label" for="permVente">Accès Vente</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input permission-check" type="checkbox" name="permissions"
+                                        value="devis" id="permDevis">
+                                    <label class="form-check-label" for="permDevis">Accès Devis</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input permission-check" type="checkbox" name="permissions"
+                                        value="parametres" id="permParam">
+                                    <label class="form-check-label" for="permParam">Accès Paramètres</label>
+                                </div>
+                            </div>
+
+                            <div class="form-check form-switch mb-3 mt-4 border-top pt-3">
+                                <input class="form-check-input" type="checkbox" name="actif" id="userActif" checked>
+                                <label class="form-check-label fw-bold" for="userActif">Compte Actif</label>
+                            </div>
+
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" name="role" value="admin"
+                                    id="roleAdmin">
+                                <label class="form-check-label fw-bold text-danger" for="roleAdmin">Administrateur
+                                    (Accès
+                                    complet)</label>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 mt-4">Enregistrer</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Modal Client -->
+        <div class="modal fade" id="clientModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="clientModalTitle">Client</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form action="{{ url_for('parametres.save_client') }}" method="POST">
+                            <input type="hidden" name="id" id="clientId">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Nom <span class="text-danger">*</span></label>
+                                <input type="text" name="nom" id="clientNom" class="form-control" required
+                                    placeholder="Nom complet ou raison sociale">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Téléphone</label>
+                                <input type="tel" name="telephone" id="clientTelephone" class="form-control"
+                                    placeholder="7X XXX XX XX">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Adresse</label>
+                                <input type="text" name="adresse" id="clientAdresse" class="form-control"
+                                    placeholder="Quartier, ville...">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Numéro CNI</label>
+                                <input type="text" name="cni" id="clientCni" class="form-control"
+                                    placeholder="Ex: 1234567890123">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Enregistrer</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Modal Delete User -->
+        <div class="modal fade" id="deleteUserModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-2"></i>Supprimer Utilisateur
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Vous êtes sur le point de supprimer ou désactiver l'utilisateur <strong
+                                id="deleteUserName"></strong>.</p>
+                        <div class="alert alert-warning">
+                            <i class="fas fa-lock me-2"></i>Cette action nécessite une confirmation par mot de passe
+                            administrateur.
+                        </div>
+                        <form id="deleteUserForm" method="POST">
+                            <div class="mb-3">
+                                <label class="form-label">Mot de passe Administrateur</label>
+                                <input type="password" name="password" class="form-control" required
+                                    placeholder="Mot de passe admin">
+                            </div>
+                            <div class="text-end">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-danger">Confirmer la suppression</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Modal Agent -->
+        <div class="modal fade" id="agentModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="agentModalTitle">Agent</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form action="{{ url_for('parametres.save_agent') }}" method="POST"
+                            enctype="multipart/form-data">
+                            <input type="hidden" name="id" id="agentId">
+                            <div class="mb-3">
+                                <label class="form-label">Nom Complet</label>
+                                <input type="text" name="nom_complet" id="agentNom" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Spécialité</label>
+                                <input type="text" name="specialite" id="agentSpecialite" class="form-control"
+                                    placeholder="Ex: Menuisier, Chauffeur...">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Téléphone</label>
+                                <input type="text" name="telephone" id="agentTelephone" class="form-control">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Adresse</label>
+                                <textarea name="adresse" id="agentAdresse" class="form-control" rows="2"></textarea>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label text-primary fw-bold">Heure d'arrivée</label>
+                                    <input type="time" name="heure_arrivee" id="agentHeureArrivee" class="form-control"
+                                        value="08:00">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label text-danger fw-bold">Heure de descente</label>
+                                    <input type="time" name="heure_depart" id="agentHeureDepart" class="form-control"
+                                        value="17:00">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Jours ouvrables</label>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input jour-check" type="checkbox" name="jours"
+                                            value="0" id="j0" checked>
+                                        <label class="form-check-label" for="j0">Lun</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input jour-check" type="checkbox" name="jours"
+                                            value="1" id="j1" checked>
+                                        <label class="form-check-label" for="j1">Mar</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input jour-check" type="checkbox" name="jours"
+                                            value="2" id="j2" checked>
+                                        <label class="form-check-label" for="j2">Mer</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input jour-check" type="checkbox" name="jours"
+                                            value="3" id="j3" checked>
+                                        <label class="form-check-label" for="j3">Jeu</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input jour-check" type="checkbox" name="jours"
+                                            value="4" id="j4" checked>
+                                        <label class="form-check-label" for="j4">Ven</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input jour-check" type="checkbox" name="jours"
+                                            value="5" id="j5" checked>
+                                        <label class="form-check-label" for="j5">Sam</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input jour-check" type="checkbox" name="jours"
+                                            value="6" id="j6">
+                                        <label class="form-check-label" for="j6">Dim</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Photo</label>
+                                <input type="file" name="photo" id="agentPhoto" class="form-control" accept="image/*">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Enregistrer</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Rapport Présence -->
+        <div class="modal fade" id="presenceReportModal" tabindex="-1">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Rapport de Présence Mensuel</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3 mb-4 align-items-end">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Sélectionner le mois</label>
+                                <input type="month" id="reportMonth" class="form-control"
+                                    value="{{ now.strftime('%Y-%m') if now else '2026-03' }}">
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-primary w-100" onclick="loadPresenceReport()">
+                                    <i class="fas fa-sync me-1"></i>Charger
+                                </button>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-outline-danger w-100" onclick="downloadPresencePDF()">
+                                    <i class="fas fa-file-pdf me-1"></i>PDF
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="reportLoading" class="text-center d-none py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Chargement...</span>
+                            </div>
+                        </div>
+
+                        <div id="reportContent" class="table-responsive">
+                            <table class="table table-bordered table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Agent</th>
+                                        <th class="text-center">Jours Ouvrables</th>
+                                        <th class="text-center">Présences</th>
+                                        <th class="text-center text-danger">Absences</th>
+                                        <th class="text-center text-warning">Jours de Retard</th>
+                                        <th class="text-center text-info">Départs Anticiper</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="presenceReportTableBody">
+                                    <!-- Rempli par JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Congés -->
+        <div class="modal fade" id="congeModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Enregistrer un Congé</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form action="{{ url_for('parametres.save_agent_conge') }}" method="POST">
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Sélectionner les agents</label>
+                                <div class="border rounded p-2" style="max-height: 200px; overflow-y: auto;">
+                                    {% for agent in all_agents %}
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="agent_ids"
+                                            value="{{ agent.id }}" id="chk_agent_{{ agent.id }}">
+                                        <label class="form-check-label" for="chk_agent_{{ agent.id }}">
+                                            {{ agent.nom_complet }}
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                <small class="text-muted">Cochez un ou plusieurs agents.</small>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Date Début</label>
+                                    <input type="date" name="date_debut" class="form-control" required
+                                        value="{{ now.strftime('%Y-%m-%d') if now else '' }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Date Fin</label>
+                                    <input type="date" name="date_fin" class="form-control" required
+                                        value="{{ now.strftime('%Y-%m-%d') if now else '' }}">
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <label class="form-label fw-bold">Motif / Type</label>
+                                <input type="text" name="motif" class="form-control"
+                                    placeholder="Ex: Congé payé, Maladie..." value="Congé">
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                            <button type="submit" class="btn btn-warning">Enregistrer le congé</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Liste des Congés -->
+        <div class="modal fade" id="congeListModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Historique des Congés</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="congeListLoading" class="text-center d-none py-3">
+                            <div class="spinner-border text-warning" role="status"></div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Agent</th>
+                                        <th>Période</th>
+                                        <th>Motif</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="congeListTableBody">
+                                    <!-- Rempli par JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Modifier Congé -->
+        <div class="modal fade" id="congeEditModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <form id="congeEditForm">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Modifier le Congé</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <input type="hidden" name="conge_id" id="editCongeId">
+                            <div class="mb-3">
+                                <label class="form-label">Agent</label>
+                                <input type="text" id="editCongeAgent" class="form-control" readonly>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Date Début</label>
+                                    <input type="date" name="date_debut" id="editCongeDebut" class="form-control"
+                                        required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Date Fin</label>
+                                    <input type="date" name="date_fin" id="editCongeFin" class="form-control" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Motif</label>
+                                <input type="text" name="motif" id="editCongeMotif" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                            <button type="submit" class="btn btn-primary">Enregistrer les modifications</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {% endblock %}
+
+        {% block extra_js %}
+        <script>
+            // ===== TAXE CONFIG =====
+            function toggleTaxeConfig() {
+                const cb = document.getElementById('taxeActiveSwitch');
+                const block = document.getElementById('taxeConfigBlock');
+                block.style.display = cb.checked ? 'block' : 'none';
+                if (cb.checked) updateTaxePreview();
+            }
+            function updateTaxePreview() {
+                const taux = parseFloat(document.getElementById('tauxTaxeInput').value) || 0;
+                const base = 10000;
+                const taxe = Math.round(base * taux / 100);
+                document.getElementById('taxePreviewAmount').textContent = taxe.toLocaleString('fr-FR');
+                document.getElementById('taxePreviewTotal').textContent = (base + taxe).toLocaleString('fr-FR');
+            }
+            function addPaymentMode() {
+                const input = document.getElementById('newPaymentModeInput');
+                const list = document.getElementById('modesPaiementList');
+                const mode = input.value.trim();
+                if (!mode) return;
+
+                const exists = Array.from(list.querySelectorAll('input[name="modes_paiement[]"]'))
+                    .some(hidden => hidden.value.toLowerCase() === mode.toLowerCase());
+                if (exists) {
+                    input.value = '';
+                    return;
+                }
+
+                const item = document.createElement('div');
+                item.className = 'd-flex align-items-center gap-2 rounded-3 px-3 py-2';
+                item.style.background = '#fff';
+                item.style.border = '1px solid #e2e8f0';
+                item.innerHTML = `
+                    <span class="fw-semibold"></span>
+                    <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="removePaymentMode(this)" title="Supprimer">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <input type="hidden" name="modes_paiement[]" value="">
+                `;
+                item.querySelector('span').textContent = mode;
+                item.querySelector('input').value = mode;
+                list.appendChild(item);
+                input.value = '';
+                input.focus();
+            }
+            function removePaymentMode(button) {
+                button.closest('div').remove();
+            }
+            // Run on load to set initial preview
+            document.addEventListener('DOMContentLoaded', () => {
+                updateTaxePreview();
+                const paymentInput = document.getElementById('newPaymentModeInput');
+                if (paymentInput) {
+                    paymentInput.addEventListener('keydown', (event) => {
+                        if (event.key === 'Enter') {
+                            event.preventDefault();
+                            addPaymentMode();
+                        }
+                    });
+                }
+            });
+
+            // Initialisation des modals
+            let articleModal, stockModal, categorieModal, userModal, clientModal, presenceReportModal, congeModal, congeListModal, congeEditModal;
+
+            document.addEventListener('DOMContentLoaded', () => {
+                articleModal = new bootstrap.Modal(document.getElementById('articleModal'));
+                stockModal = new bootstrap.Modal(document.getElementById('stockModal'));
+                categorieModal = new bootstrap.Modal(document.getElementById('categorieModal'));
+                userModal = new bootstrap.Modal(document.getElementById('userModal'));
+
+                clientModal = new bootstrap.Modal(document.getElementById('clientModal'));
+                agentModal = new bootstrap.Modal(document.getElementById('agentModal'));
+                presenceReportModal = new bootstrap.Modal(document.getElementById('presenceReportModal'));
+                congeModal = new bootstrap.Modal(document.getElementById('congeModal'));
+                congeListModal = new bootstrap.Modal(document.getElementById('congeListModal'));
+                congeEditModal = new bootstrap.Modal(document.getElementById('congeEditModal'));
+
+                // Event delegation for all action buttons
+                document.addEventListener('click', function (e) {
+                    // Article edit/stock buttons
+                    const articleBtn = e.target.closest('.article-action-btn');
+                    if (articleBtn && articleBtn.dataset.action === 'edit') {
+                        const articleData = JSON.parse(articleBtn.dataset.article);
+                        editArticle(articleData);
+                        return;
+                    }
+
+                    const stockBtn = e.target.closest('.stock-action-btn');
+                    if (stockBtn) {
+                        updateStock(stockBtn.dataset.articleId, parseInt(stockBtn.dataset.stock));
+                        return;
+                    }
+
+                    // User action buttons
+                    const userBtn = e.target.closest('.user-action-btn');
+                    if (userBtn) {
+                        if (userBtn.dataset.action === 'edit') {
+                            editUser(userBtn.dataset.userId);
+                        } else if (userBtn.dataset.action === 'delete') {
+                            confirmDeleteUser(userBtn.dataset.userId, JSON.parse(userBtn.dataset.userName));
+                        }
+                        return;
+                    }
+
+                    // Client action buttons
+                    const clientBtn = e.target.closest('.client-action-btn');
+                    if (clientBtn) {
+                        if (clientBtn.dataset.action === 'edit') {
+                            editClient(clientBtn.dataset.clientId);
+                        } else if (clientBtn.dataset.action === 'delete') {
+                            deleteClient(clientBtn.dataset.clientId, JSON.parse(clientBtn.dataset.clientName));
+                        }
+                        return;
+                    }
+
+                    // Category action buttons
+                    const catBtn = e.target.closest('.categorie-action-btn');
+                    if (catBtn) {
+                        const catId = catBtn.dataset.catId;
+                        const catName = JSON.parse(catBtn.dataset.catName);
+                        const catType = catBtn.dataset.catType;
+
+                        if (catBtn.dataset.action === 'edit') {
+                            editCategorie(catId, catName, catType);
+                        } else if (catBtn.dataset.action === 'delete') {
+                            if (confirm(`Êtes-vous sûr de vouloir supprimer la catégorie "${catName}" ?`)) {
+                                const form = document.createElement('form');
+                                form.method = 'POST';
+                                form.action = `/parametres/categorie/delete/${catId}`;
+                                document.body.appendChild(form);
+                                form.submit();
+                            }
+                        }
+                        return;
+                    }
+
+                    // Agent action buttons
+                    const agentBtn = e.target.closest('.agent-action-btn');
+                    if (agentBtn) {
+                        if (agentBtn.dataset.action === 'edit') {
+                            const agentData = JSON.parse(agentBtn.dataset.agent);
+                            editAgent(agentData);
+                        } else if (agentBtn.dataset.action === 'delete') {
+                            deleteAgent(agentBtn.dataset.agentId, JSON.parse(agentBtn.dataset.agentName));
+                        }
+                        return;
+                    }
+                });
+            });
+
+            // Filtre Article Unifié (Recherche + Catégorie)
+            function filterArticles() {
+                const searchTerm = document.getElementById('searchArticle').value.toLowerCase();
+                const selectedCat = document.getElementById('filterCategorie').value;
+
+                document.querySelectorAll('.article-row').forEach(row => {
+                    const nom = row.getAttribute('data-nom');
+                    const fournisseur = row.getAttribute('data-fournisseur');
+                    const codeBarre = row.getAttribute('data-code-barre');
+                    const catId = row.getAttribute('data-categorie');
+
+                    const matchesSearch = nom.includes(searchTerm) ||
+                        fournisseur.includes(searchTerm) ||
+                        codeBarre.includes(searchTerm);
+
+                    const matchesCat = selectedCat === "" || catId === selectedCat;
+
+                    row.style.display = (matchesSearch && matchesCat) ? '' : 'none';
+                });
+            }
+
+            document.getElementById('searchArticle').addEventListener('input', filterArticles);
+            document.getElementById('filterCategorie').addEventListener('change', filterArticles);
+
+            // Modals Handlers
+            function openCategorieModal(type = 'article') {
+                document.getElementById('categorieId').value = '';
+                document.getElementById('categorieNom').value = '';
+                document.getElementById('categorieType').value = type;
+                document.getElementById('categorieModalTitle').textContent = type === 'service' ? 'Nouvelle Catégorie de Service' : 'Nouvelle Catégorie';
+
+                const listArticles = document.getElementById('listCatArticles');
+                const listServices = document.getElementById('listCatServices');
+                if (listArticles && listServices) {
+                    listArticles.style.display = type === 'article' ? 'block' : 'none';
+                    listServices.style.display = type === 'service' ? 'block' : 'none';
+                }
+
+                categorieModal.show();
+            }
+
+
+
+            function editCategorie(id, nom, type = 'article') {
+                document.getElementById('categorieId').value = id;
+                document.getElementById('categorieNom').value = nom;
+                document.getElementById('categorieType').value = type;
+                document.getElementById('categorieModalTitle').textContent = type === 'service' ? 'Modifier Catégorie de Service' : 'Modifier Catégorie';
+                categorieModal.show(); // Correction: show modal
+            }
+
+            function openArticleModal(type = 'article') {
+                document.getElementById('articleForm').reset();
+                document.getElementById('articleId').value = '';
+                document.getElementById('articleType').value = type;
+                document.getElementById('articleStockInitial').disabled = false;
+                document.getElementById('stockInitialHelp').classList.add('d-none');
+
+                // Cacher l'aperçu de l'image
+                document.getElementById('currentImageContainer').classList.add('d-none');
+                document.getElementById('currentImagePreview').src = '';
+
+                document.getElementById('articleModalTitle').textContent = type === 'service' ? 'Nouveau Service' : 'Nouvel Article';
+
+                const articleFields = document.querySelectorAll('.only-article');
+                articleFields.forEach(el => el.style.display = type === 'service' ? 'none' : '');
+
+                const catSelect = document.getElementById('articleCategorie');
+                catSelect.innerHTML = type === 'service' ? document.getElementById('optsCatServices').innerHTML : document.getElementById('optsCatArticles').innerHTML;
+
+                articleModal.show();
+            }
+
+            function editArticle(article) {
+                const type = article.type_article || 'article';
+                document.getElementById('articleId').value = article.id;
+                document.getElementById('articleType').value = type;
+                document.getElementById('articleNom').value = article.nom;
+
+                const catSelect = document.getElementById('articleCategorie');
+                catSelect.innerHTML = type === 'service' ? document.getElementById('optsCatServices').innerHTML : document.getElementById('optsCatArticles').innerHTML;
+                document.getElementById('articleCategorie').value = article.categorie_id;
+
+                document.getElementById('articlePrixAchat').value = article.prix_achat || 0;
+                document.getElementById('articlePrixVente').value = article.prix_vente || 0;
+                document.getElementById('articleStockMin').value = article.stock_minimal || 0;
+                document.getElementById('articleCodeBarre').value = article.code_barre || '';
+                document.getElementById('articleFournisseur').value = article.fournisseur || '';
+                document.getElementById('articleContactFournisseur').value = article.contact_fournisseur || '';
+
+                const articleFields = document.querySelectorAll('.only-article');
+                articleFields.forEach(el => el.style.display = type === 'service' ? 'none' : '');
+
+                // Stock initial désactivé en modification
+                const stockInput = document.getElementById('articleStockInitial');
+                stockInput.value = article.stock || 0;
+                stockInput.disabled = true;
+                document.getElementById('stockInitialHelp').classList.remove('d-none');
+                document.getElementById('stockInitialHelp').textContent = 'Utilisez "Mise à jour Stock" pour modifier';
+
+                // Gérer l'image
+                const imgContainer = document.getElementById('currentImageContainer');
+                const imgPreview = document.getElementById('currentImagePreview');
+                if (article.image_path) {
+                    imgPreview.src = '/' + 'static/' + article.image_path; // assuming image_path is relative to static e.g. uploads/articles/xxx
+                    imgContainer.classList.remove('d-none');
+                } else {
+                    imgContainer.classList.add('d-none');
+                    imgPreview.src = '';
+                }
+
+                document.getElementById('articleModalTitle').textContent = type === 'service' ? 'Modifier Service' : 'Modifier Article';
+                articleModal.show();
+            }
+
+            function updateStock(id, stock) {
+                document.getElementById('stockArticleId').value = id;
+                document.getElementById('stockQuantite').value = stock;
+                stockModal.show();
+            }
+
+            // Functions User
+            function openUserModal() {
+                document.getElementById('userId').value = '';
+                document.getElementById('userNom').value = '';
+
+                document.getElementById('userPassword').value = '';
+                document.getElementById('userPassword').required = true;
+                document.getElementById('userPasswordHelp').style.display = 'none';
+                document.getElementById('userModalTitle').textContent = 'Nouvel Utilisateur';
+                document.getElementById('userActif').checked = true;
+                document.querySelectorAll('.permission-check').forEach(cb => cb.checked = false);
+                if (document.getElementById('roleAdmin')) document.getElementById('roleAdmin').checked = false;
+                userModal.show();
+            }
+
+            function editUser(id) {
+                fetch(`/parametres/user/${id}`)
+                    .then(response => response.json())
+                    .then(user => {
+                        document.getElementById('userId').value = user.id;
+                        document.getElementById('userNom').value = user.nom;
+
+                        document.getElementById('userPassword').value = '';
+                        document.getElementById('userPassword').required = false;
+                        document.getElementById('userPasswordHelp').style.display = 'block';
+                        document.getElementById('userModalTitle').textContent = 'Modifier Utilisateur';
+                        document.getElementById('userActif').checked = user.actif;
+                        // Permissions
+                        document.querySelectorAll('.permission-check').forEach(cb => {
+                            cb.checked = user.permissions.includes(cb.value);
+                        });
+                        if (document.getElementById('roleAdmin')) document.getElementById('roleAdmin').checked = (user.role === 'admin');
+                        userModal.show();
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        alert("Erreur lors du chargement de l'utilisateur");
+                    });
+            }
+
+            // Function Delete User
+            function confirmDeleteUser(id, nom) {
+                document.getElementById('deleteUserName').textContent = nom;
+                document.getElementById('deleteUserForm').action = `/parametres/utilisateur/delete/${id}`;
+                document.querySelector('#deleteUserForm input[name="password"]').value = '';
+                new bootstrap.Modal(document.getElementById('deleteUserModal')).show();
+            }
+
+            // Functions Client
+            function openClientModal() {
+                document.getElementById('clientId').value = '';
+                document.getElementById('clientNom').value = '';
+                document.getElementById('clientTelephone').value = '';
+                document.getElementById('clientAdresse').value = '';
+                document.getElementById('clientCni').value = '';
+                document.getElementById('clientModalTitle').textContent = 'Nouveau Client';
+                clientModal.show();
+            }
+
+            function editClient(id) {
+                fetch(`/parametres/client/${id}`)
+                    .then(response => response.json())
+                    .then(client => {
+                        document.getElementById('clientId').value = client.id;
+                        document.getElementById('clientNom').value = client.nom;
+                        document.getElementById('clientTelephone').value = client.telephone || '';
+                        document.getElementById('clientAdresse').value = client.adresse || '';
+                        document.getElementById('clientCni').value = client.cni || '';
+                        document.getElementById('clientModalTitle').textContent = 'Modifier Client';
+                        clientModal.show();
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        alert("Erreur lors du chargement du client");
+                    });
+            }
+
+            function deleteClient(id, nom) {
+                if (confirm(`Êtes-vous sûr de vouloir supprimer ou désactiver le client "${nom}" ?`)) {
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = `/parametres/client/delete/${id}`;
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            }
+
+            // Functions Agent
+            function openAgentModal() {
+                document.getElementById('agentId').value = '';
+                document.getElementById('agentNom').value = '';
+                document.getElementById('agentTelephone').value = '';
+                document.getElementById('agentSpecialite').value = '';
+                document.getElementById('agentAdresse').value = '';
+                document.getElementById('agentHeureArrivee').value = '08:00';
+                document.getElementById('agentHeureDepart').value = '17:00';
+                document.querySelectorAll('.jour-check').forEach(cb => {
+                    cb.checked = (parseInt(cb.value) < 6);
+                });
+                document.getElementById('agentModalTitle').textContent = 'Nouvel Agent';
+                agentModal.show();
+            }
+
+            function editAgent(agent) {
+                document.getElementById('agentId').value = agent.id;
+                document.getElementById('agentNom').value = agent.nom_complet;
+                document.getElementById('agentTelephone').value = agent.telephone || '';
+                document.getElementById('agentSpecialite').value = agent.specialite || '';
+                document.getElementById('agentAdresse').value = agent.adresse || '';
+                document.getElementById('agentHeureArrivee').value = agent.heure_arrivee || '08:00';
+                document.getElementById('agentHeureDepart').value = agent.heure_depart || '17:00';
+
+                const jours = (agent.jours || "").split(',');
+                document.querySelectorAll('.jour-check').forEach(cb => {
+                    cb.checked = jours.includes(cb.value);
+                });
+
+                document.getElementById('agentModalTitle').textContent = 'Modifier Agent';
+                agentModal.show();
+            }
+
+            function deleteAgent(id, nom) {
+                if (confirm(`Êtes-vous sûr de vouloir supprimer ou désactiver l'agent "${nom}" ?`)) {
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = `/parametres/agent/delete/${id}`;
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            }
+
+            function openPresenceReportModal() {
+                presenceReportModal.show();
+                loadPresenceReport(); // Charger automatiquement le mois actuel
+            }
+
+            function openCongeModal() {
+                congeModal.show();
+            }
+
+            function openCongeListModal() {
+                congeListModal.show();
+                loadCongeList();
+            }
+
+            function loadCongeList() {
+                const loading = document.getElementById('congeListLoading');
+                const tbody = document.getElementById('congeListTableBody');
+                loading.classList.remove('d-none');
+                tbody.innerHTML = '';
+
+                fetch('/parametres/agent/conge/list')
+                    .then(r => r.json())
+                    .then(data => {
+                        loading.classList.add('d-none');
+                        window._congeData = data; // Stocker globalement pour accès facile
+                        if (data.length > 0) {
+                            data.forEach((c, index) => {
+                                const row = `
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold">${c.agent}</div>
+                                            <small class="text-muted">Enregistré le ${c.date_enregistrement}</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-dark border">
+                                                <i class="fas fa-calendar-alt me-1 text-warning"></i>
+                                                ${c.date_debut} au ${c.date_fin}
+                                            </span>
+                                        </td>
+                                        <td><span class="badge bg-info-subtle text-info">${c.motif || '-'}</span></td>
+                                        <td class="text-end">
+                                            <button class="action-btn-circle btn btn-outline-primary" onclick="editCongeByIndex(${index})">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="action-btn-circle btn btn-outline-danger" onclick="deleteConge(${c.id})">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                `;
+                                tbody.insertAdjacentHTML('beforeend', row);
+                            });
+                        } else {
+                            tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-muted">Aucun congé enregistré.</td></tr>';
+                        }
+                    });
+            }
+
+            function editCongeByIndex(index) {
+                const conge = window._congeData[index];
+                editConge(conge);
+            }
+
+            function deleteConge(id) {
+                if (confirm("Voulez-vous vraiment supprimer ce congé ? Les absences seront rétablies.")) {
+                    fetch(`/parametres/agent/conge/delete/${id}`, { method: 'POST' })
+                        .then(r => r.json())
+                        .then(res => {
+                            if (res.success) {
+                                loadCongeList();
+                            } else {
+                                alert("Erreur : " + res.message);
+                            }
+                        });
+                }
+            }
+
+            function editConge(conge) {
+                document.getElementById('editCongeId').value = conge.id;
+                document.getElementById('editCongeAgent').value = conge.agent;
+
+                // Formater les dates pour les inputs (DD/MM/YYYY -> YYYY-MM-DD)
+                const formatDate = (dateStr) => {
+                    if (!dateStr) return '';
+                    const parts = dateStr.split('/');
+                    if (parts.length !== 3) return '';
+                    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+                };
+
+                document.getElementById('editCongeDebut').value = formatDate(conge.date_debut);
+                document.getElementById('editCongeFin').value = formatDate(conge.date_fin);
+                document.getElementById('editCongeMotif').value = conge.motif || '';
+
+                congeEditModal.show();
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                const editForm = document.getElementById('congeEditForm');
+                if (editForm) {
+                    editForm.onsubmit = function (e) {
+                        e.preventDefault();
+                        const id = document.getElementById('editCongeId').value;
+                        const formData = new FormData(this);
+
+                        fetch(`/parametres/agent/conge/update/${id}`, {
+                            method: 'POST',
+                            body: formData
+                        })
+                            .then(r => r.json())
+                            .then(res => {
+                                if (res.success) {
+                                    congeEditModal.hide();
+                                    loadCongeList();
+                                    if (typeof loadPresenceReport === "function") loadPresenceReport();
+                                } else {
+                                    alert("Erreur : " + res.message);
+                                }
+                            });
+                    };
+                }
+            });
+
+            function loadPresenceReport() {
+                const mois = document.getElementById('reportMonth').value;
+                const loading = document.getElementById('reportLoading');
+                const content = document.getElementById('reportContent');
+                const tbody = document.getElementById('presenceReportTableBody');
+
+                loading.classList.remove('d-none');
+                content.classList.add('opacity-50');
+                tbody.innerHTML = '';
+
+                fetch(`/parametres/pointage/rapport?mois=${mois}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        loading.classList.add('d-none');
+                        content.classList.remove('opacity-50');
+
+                        if (data.data && data.data.length > 0) {
+                            data.data.forEach(item => {
+                                const row = `
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold">${item.agent}</div>
+                                            <small class="text-muted">${item.specialite || '-'}</small>
+                                        </td>
+                                        <td class="text-center fw-bold">${item.jours_ouvrables}</td>
+                                        
+                                        <td class="text-center">
+                                            <span class="badge bg-success mb-1">${item.presences.count}</span>
+                                            <div class="small text-muted" style="font-size: 0.6rem; max-height: 40px; overflow-y: auto;">
+                                                Mois: ${item.presences.dates.join(', ') || '-'}
+                                            </div>
+                                            <hr class="my-1">
+                                            <div class="small fw-bold text-success text-uppercase" style="font-size: 0.6rem;">Cumul: ${item.presences.total_hist}</div>
+                                            <div class="small text-muted" style="font-size: 0.6rem; max-height: 40px; overflow-y: auto;">
+                                                Hist: ${item.presences.dates_hist.join(', ') || '-'}
+                                            </div>
+                                        </td>
+
+                                        <td class="text-center">
+                                            <span class="badge bg-danger mb-1">${item.absences.count}</span>
+                                            <div class="small text-danger" style="font-size: 0.6rem; max-height: 40px; overflow-y: auto;">
+                                                Mois: ${item.absences.dates.join(', ') || '-'}
+                                            </div>
+                                            <hr class="my-1">
+                                            <div class="small fw-bold text-danger text-uppercase" style="font-size: 0.6rem;">Total Hist: ${item.absences.total_hist}</div>
+                                            <div class="small text-muted" style="font-size: 0.6rem; max-height: 40px; overflow-y: auto;">
+                                                Hist: ${item.absences.dates_hist.join(', ') || '-'}
+                                            </div>
+                                        </td>
+
+                                        <td class="text-center">
+                                            <span class="badge bg-warning text-dark mb-1">${item.retards.count}</span>
+                                            <div class="small text-muted" style="font-size: 0.6rem; max-height: 40px; overflow-y: auto;">
+                                                Mois: ${item.retards.dates.join(', ') || '-'}
+                                            </div>
+                                            <hr class="my-1">
+                                            <div class="small fw-bold text-dark text-uppercase" style="font-size: 0.6rem;">Cumul: ${item.retards.total_hist}</div>
+                                            <div class="small text-muted" style="font-size: 0.6rem; max-height: 40px; overflow-y: auto;">
+                                                Hist: ${item.retards.dates_hist.join(', ') || '-'}
+                                            </div>
+                                        </td>
+
+                                        <td class="text-center">
+                                            <span class="badge bg-info mb-1">${item.anticipes.count}</span>
+                                            <div class="small text-muted" style="font-size: 0.6rem; max-height: 40px; overflow-y: auto;">
+                                                Mois: ${item.anticipes.dates.join(', ') || '-'}
+                                            </div>
+                                            <hr class="my-1">
+                                            <div class="small fw-bold text-info text-uppercase" style="font-size: 0.6rem;">Cumul: ${item.anticipes.total_hist}</div>
+                                            <div class="small text-muted" style="font-size: 0.6rem; max-height: 40px; overflow-y: auto;">
+                                                Hist: ${item.anticipes.dates_hist.join(', ') || '-'}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                `;
+                                tbody.insertAdjacentHTML('beforeend', row);
+                            });
+                        } else {
+                            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Aucune donnée trouvée pour ce mois.</td></tr>';
+                        }
+                    })
+                    .catch(err => {
+                        console.error(err);
+                        loading.classList.add('d-none');
+                        content.classList.remove('opacity-50');
+                        alert("Erreur lors du chargement du rapport");
+                    });
+            }
+
+            function downloadPresencePDF() {
+                const mois = document.getElementById('reportMonth').value;
+                window.location.href = `/parametres/pointage/rapport/pdf?mois=${mois}`;
+            }
+
+            function changeTab(tab) {
+                const url = new URL(window.location);
+                url.searchParams.set('tab', tab);
+                window.history.pushState({}, '', url);
+                setTab(tab);
+            }
+        </script>
+        {% endblock %}

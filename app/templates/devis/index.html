@@ -1,0 +1,900 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Devis - GesByMoulz{% endblock %}
+
+{% block extra_css %}
+<style>
+    .devis-card {
+        border: none;
+        transition: all 0.3s ease;
+    }
+    .devis-card:hover { transform: translateY(-3px); }
+    
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 2rem;
+        font-weight: 600;
+        font-size: 0.75rem;
+    }
+    .status-brouillon { background: #e2e8f0; color: #4a5568; }
+    .status-envoye { background: #ebf8ff; color: #3182ce; }
+    .status-confirme { background: #f0fff4; color: #38a169; }
+    .status-annule { background: #fff5f5; color: #e53e3e; }
+
+    .search-bar {
+        background: whitesmoke;
+        border-radius: 1rem;
+        padding: 0.5rem 1rem;
+        border: 1px solid var(--border-glass);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: var(--shadow-premium);
+    }
+    
+    .search-bar input {
+        border: none;
+        outline: none;
+        width: 100%;
+        font-size: 0.95rem;
+    }
+
+    /* Mobile optimization */
+    @media (max-width: 767px) {
+        .card-body { padding: 1rem !important; }
+        .table-responsive { border: none !important; }
+        .btn-desktop-only { display: none !important; }
+    }
+
+    /* Catalogue panel */
+    .devis-catalogue-panel {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        height: 500px;
+    }
+    .devis-catalogue-header {
+        padding: 12px;
+        background: white;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .devis-catalogue-results {
+        flex-grow: 1;
+        overflow-y: auto;
+        padding: 12px;
+    }
+    .devis-catalogue-item {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .devis-catalogue-item:hover {
+        border-color: #3b82f6;
+        box-shadow: 0 2px 8px rgba(59,130,246,0.15);
+    }
+    .devis-item-icon {
+        width: 40px;
+        height: 40px;
+        background: #eff6ff;
+        color: #3b82f6;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+    }
+    /* Panier list */
+    .devis-panier {
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: 12px;
+        min-height: 150px;
+        max-height: 350px;
+        overflow-y: auto;
+        padding: 12px;
+        position: relative;
+    }
+    .devis-panier-empty {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        color: #94a3b8;
+        width: 100%;
+        pointer-events: none;
+    }
+    .devis-ligne-item {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .devis-ligne-item .ligne-nom {
+        flex-grow: 1;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+    .devis-ligne-item .ligne-prix {
+        color: #64748b;
+        font-size: 0.8rem;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+    .devis-ligne-item input[type="number"] {
+        width: 80px;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 4px 6px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-align: right;
+    }
+    .devis-ligne-item input[type="number"]:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px rgba(59,130,246,0.15);
+    }
+    .devis-ligne-item .ligne-sous-total {
+        width: 90px;
+        text-align: right;
+        font-weight: 700;
+        font-size: 0.875rem;
+        color: #3b82f6;
+        flex-shrink: 0;
+    }
+    .btn-remove-ligne {
+        background: none;
+        border: none;
+        color: #ef4444;
+        cursor: pointer;
+        width: 26px;
+        height: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        transition: background 0.15s;
+        flex-shrink: 0;
+        font-size: 0.8rem;
+    }
+    .btn-remove-ligne:hover { background: #fee2e2; }
+
+    .devis-total-bar {
+        background: linear-gradient(135deg, #eff6ff, #dbeafe);
+        border: 2px solid #3b82f6;
+        border-radius: 10px;
+        padding: 12px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    /* Tabs catalogue */
+    .devis-type-tabs {
+        display: flex;
+        gap: 6px;
+        padding: 0 12px 10px;
+    }
+    .devis-type-tab {
+        border: 1px solid #e2e8f0;
+        background: white;
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+        color: #64748b;
+    }
+    .devis-type-tab.active {
+        background: #3b82f6;
+        border-color: #3b82f6;
+        color: white;
+    }
+    .catalogue-badge-stock {
+        font-size: 0.65rem;
+        padding: 2px 5px;
+        border-radius: 4px;
+        background: #f1f5f9;
+        color: #64748b;
+    }
+    .devis-summary-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 1rem;
+        min-height: 100%;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+    .devis-summary-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 0.75rem;
+    }
+    .devis-row-annule td:not(:last-child) {
+        text-decoration: line-through;
+        color: #94a3b8 !important;
+    }
+    .devis-actions .btn:not(:last-child) {
+        border-right: 1px solid #111 !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-12">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+            <h2 class="fw-bold mb-0">
+                <i class="fas fa-file-invoice-dollar me-2 text-primary"></i>
+                {{ 'Historique des Devis' if historique else 'Gestion des Devis' }}
+            </h2>
+            <div class="d-flex flex-wrap gap-2">
+                {% if historique %}
+                <a href="{{ url_for('devis.index') }}" class="btn btn-outline-primary btn-lg shadow-sm">
+                    <i class="fas fa-list me-1"></i> Devis en cours
+                </a>
+                {% else %}
+                <a href="{{ url_for('devis.index', historique=1) }}" class="btn btn-outline-secondary btn-lg shadow-sm">
+                    <i class="fas fa-history me-1"></i> Historique
+                </a>
+                <button class="btn btn-primary btn-lg shadow-sm" onclick="openNewDevisModal()">
+                    <i class="fas fa-plus"></i> Nouveau Devis
+                </button>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Vision globale -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="devis-summary-card">
+                    <div class="devis-summary-icon bg-primary bg-opacity-10 text-primary">
+                        <i class="fas fa-file-signature"></i>
+                    </div>
+                    <div class="small text-muted fw-semibold text-uppercase">En cours</div>
+                    <div class="h4 fw-bold mb-1">{{ devis_stats.en_cours_count }}</div>
+                    <div class="small text-primary fw-bold">{{ devis_stats.montant_en_cours|format_currency }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="devis-summary-card">
+                    <div class="devis-summary-icon bg-success bg-opacity-10 text-success">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="small text-muted fw-semibold text-uppercase">Validés</div>
+                    <div class="h4 fw-bold mb-1">{{ devis_stats.confirmes_count }}</div>
+                    <div class="small text-success fw-bold">{{ devis_stats.montant_confirmes|format_currency }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="devis-summary-card">
+                    <div class="devis-summary-icon bg-danger bg-opacity-10 text-danger">
+                        <i class="fas fa-ban"></i>
+                    </div>
+                    <div class="small text-muted fw-semibold text-uppercase">Barrés</div>
+                    <div class="h4 fw-bold mb-1">{{ devis_stats.annules_count }}</div>
+                    <div class="small text-danger fw-bold">Annulés</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="devis-summary-card">
+                    <div class="devis-summary-icon bg-warning bg-opacity-10 text-warning">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="small text-muted fw-semibold text-uppercase">Bénéfice estimé</div>
+                    <div class="h4 fw-bold mb-1">{{ devis_stats.benefice_en_cours|format_currency }}</div>
+                    <div class="small text-muted">Devis en cours</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recherche et Filtres -->
+        <div class="glass-card p-3 mb-4">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-6">
+                    <form action="{{ url_for('devis.index') }}" method="GET" class="search-bar">
+                        {% if historique %}
+                        <input type="hidden" name="historique" value="1">
+                        {% endif %}
+                        <i class="fas fa-search text-muted"></i>
+                        <input type="text" name="q" placeholder="N° Devis ou Client..." value="{{ search_query or '' }}">
+                        <button type="submit" class="btn btn-primary py-1 px-3">OK</button>
+                        {% if search_query %}
+                        <a href="{{ url_for('devis.index', historique=1) if historique else url_for('devis.index') }}" class="btn btn-light py-1 px-2"><i class="fas fa-times"></i></a>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des Devis -->
+        <div class="glass-card overflow-hidden border-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr class="text-muted small text-uppercase">
+                            <th class="ps-4">Référence / Client</th>
+                            <th class="text-center">Date</th>
+                            <th class="text-end">Montant Total</th>
+                            <th class="text-end">Bénéfice estimé</th>
+                            <th class="text-center">Statut</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="border-top-0">
+                        {% for devis in devis_list %}
+                        <tr class="{{ 'devis-row-annule' if devis.statut == 'annule' else '' }}">
+                            <td class="ps-4">
+                                <div class="fw-bold text-dark">{{ devis.numero_devis }}</div>
+                                <div class="text-muted small">{{ devis.client.nom }}</div>
+                            </td>
+                            <td class="text-center small">{{ devis.date_creation.strftime('%d/%m/%y') }}</td>
+                            <td class="text-end fw-bold text-primary">{{ devis.total_ttc|format_currency }}</td>
+                            <td class="text-end fw-bold text-success">{{ devis.benefice_total|format_currency }}</td>
+                            <td class="text-center">
+                                <span class="status-badge status-{{ devis.status or devis.statut }}">
+                                    {{ (devis.status or devis.statut)|upper }}
+                                </span>
+                            </td>
+                            <td class="text-end pe-4">
+                                <div class="btn-group shadow-sm rounded-3 overflow-hidden devis-actions">
+                                    <a href="{{ url_for('devis.voir_pdf', devis_id=devis.id) }}" target="_blank" class="btn btn-sm px-3 border-end" style="background: whitesmoke;" title="Voir le PDF">
+                                        <i class="fas fa-file-pdf text-danger"></i>
+                                    </a>
+                                    <a href="{{ url_for('devis.partager_whatsapp', devis_id=devis.id) }}" target="_blank" class="btn btn-sm px-3 border-end" style="background: whitesmoke;" title="Envoyer par WhatsApp">
+                                        <i class="fab fa-whatsapp" style="color: #25D366;"></i>
+                                    </a>
+                                    {% if devis.statut in ['brouillon', 'envoye'] %}
+                                    <button onclick="editDevis('{{ devis.id }}')" class="btn btn-sm px-3 border-end text-warning" style="background: whitesmoke;">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button onclick="confirmDevis('{{ devis.id }}')" class="btn btn-sm px-3 border-end text-success" style="background: whitesmoke;">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button onclick="cancelDevis('{{ devis.id }}')" class="btn btn-sm px-3 text-danger" style="background: whitesmoke;" title="Annuler / barrer">
+                                        <i class="fas fa-ban"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="py-5 text-center text-muted">
+                                <i class="fas fa-file-invoice fa-3x opacity-10 mb-3"></i>
+                                <p>{{ 'Aucun devis validé ou annulé' if historique else 'Aucun devis en cours' }}</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if total_pages > 1 %}
+            <div class="p-4 bg-light border-top">
+                <nav>
+                    <ul class="pagination pagination-sm justify-content-center mb-0">
+                        {% for p in range(1, total_pages + 1) %}
+                        <li class="page-item {% if p == current_page %}active{% endif %}">
+                            {% if historique %}
+                            <a class="page-link rounded-circle mx-1" href="{{ url_for('devis.index', page=p, q=search_query, historique=1) }}">{{ p }}</a>
+                            {% else %}
+                            <a class="page-link rounded-circle mx-1" href="{{ url_for('devis.index', page=p, q=search_query) }}">{{ p }}</a>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal Devis (Two Columns) -->
+<div class="modal fade" id="devisModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 shadow-lg border-0">
+            <div class="modal-header border-0 pb-0" style="background: var(--primary-gradient); border-radius: 1rem 1rem 0 0; padding-bottom: 1rem !important;">
+                <div>
+                    <h5 class="modal-title fw-bold text-white" id="devisModalTitle">
+                        <i class="fas fa-file-invoice-dollar me-2"></i>Nouveau Devis
+                    </h5>
+                    <small class="text-white-50">Sélectionnez les articles ou services pour votre devis</small>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            
+            <div class="modal-body p-4">
+                <input type="hidden" name="devis_id" id="devisId">
+                <div class="row g-4">
+                    <!-- ===== COLONNE GAUCHE : Catalogue ===== -->
+                    <div class="col-lg-5">
+                        <div class="fw-bold small text-muted text-uppercase mb-2">
+                            <i class="fas fa-store me-1"></i>Catalogue
+                        </div>
+                        <div class="devis-catalogue-panel">
+                            <!-- Search -->
+                            <div class="devis-catalogue-header">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-white border-end-0">
+                                        <i class="fas fa-search text-muted"></i>
+                                    </span>
+                                    <input type="text" id="catSearchInput" class="form-control border-start-0"
+                                           placeholder="Rechercher article ou service..."
+                                           oninput="debounceSearch(this.value)">
+                                </div>
+                                <!-- Onglets Articles / Services -->
+                                <div class="devis-type-tabs mt-2">
+                                    <button class="devis-type-tab active" id="tabArticlesBtn" onclick="switchCatalogueTab('article')">
+                                        <i class="fas fa-boxes me-1"></i>Articles
+                                    </button>
+                                    <button class="devis-type-tab" id="tabServicesBtn" onclick="switchCatalogueTab('service')">
+                                        <i class="fas fa-concierge-bell me-1"></i>Services
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- Résultats -->
+                            <div class="devis-catalogue-results" id="catalogueResultsList">
+                                <div class="text-center p-4 text-muted small">
+                                    <i class="fas fa-spinner fa-spin me-2"></i>Chargement...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== COLONNE DROITE : Panier + Client ===== -->
+                    <div class="col-lg-7 d-flex flex-column gap-3">
+                        <!-- Client -->
+                        <div>
+                            <label class="form-label fw-bold small text-muted text-uppercase">
+                                <i class="fas fa-user me-1"></i>Client <span class="text-danger">*</span>
+                            </label>
+                            <div class="d-flex gap-2">
+                                <select class="form-select rounded-3 border-glass" id="clientSelect" required>
+                                    <option value="">— Choisir un client —</option>
+                                    {% for client in clients %}
+                                    <option value="{{ client.id }}">{{ client.nom }}{% if client.telephone %} · {{ client.telephone }}{% endif %}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="button" class="btn btn-outline-primary rounded-3 flex-shrink-0 px-3"
+                                        onclick="openNewClientModal()" title="Nouveau client">
+                                    <i class="fas fa-user-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Panier Devis -->
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label fw-bold small text-muted text-uppercase mb-0">
+                                    <i class="fas fa-shopping-basket me-1"></i>Articles sélectionnés
+                                </label>
+                                <span class="badge bg-primary text-white rounded-pill" id="devisPanierCount">0 article</span>
+                            </div>
+
+                            <div class="devis-panier" id="devisPanier">
+                                <div class="devis-panier-empty" id="devisPanierEmpty">
+                                    <i class="fas fa-arrow-left fa-2x opacity-25 mb-2"></i>
+                                    <small>Cliquez sur un article ou service pour l'ajouter</small>
+                                </div>
+                                <div id="devisLignesContainer"></div>
+                            </div>
+                        </div>
+
+                        <!-- Total -->
+                        <div class="devis-total-bar" id="devisTotalBar" style="display:none;">
+                            <div>
+                                <div class="fw-bold text-primary small text-uppercase">Total du devis</div>
+                                <small class="text-muted">Bénéfice estimé: <span id="beneficeEstime" class="text-success fw-bold">0</span> FCFA</small>
+                            </div>
+                            <div class="text-end">
+                                {% if taxe_active %}
+                                <button type="button" id="btnToggleTaxeDevis" onclick="toggleTaxeDevis()" class="btn btn-sm btn-outline-warning fw-bold mb-1" style="border-radius: 6px;">
+                                    <i class="fas fa-percentage"></i> TVA {{ taux_taxe|int }}%
+                                </button>
+                                <div id="devisTaxeRow" class="d-none small text-warning fw-semibold mb-1">
+                                    + TVA: <span id="devisTaxeAmount">0</span> FCFA
+                                </div>
+                                {% endif %}
+                                <div class="fs-3 fw-bold text-primary" id="devisTotal">0 FCFA</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary fw-bold rounded-pill px-5 shadow-sm"
+                        onclick="saveDevis()" id="btnValiderDevis">
+                    <i class="fas fa-save me-2"></i>Enregistrer le devis
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Création Client Rapide -->
+<div class="modal fade" id="newClientModal" tabindex="-1" style="z-index: 1060;">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 460px;">
+        <div class="modal-content glass-card border-0 shadow-lg">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">
+                    <i class="fas fa-user-plus text-primary me-2"></i>Nouveau Client
+                </h5>
+                <button type="button" class="btn-close" onclick="closeNewClientModal()"></button>
+            </div>
+            <div class="modal-body px-4 pb-0">
+                <div id="newClientError" class="alert alert-danger d-none py-2 small"></div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Nom <span class="text-danger">*</span></label>
+                    <input type="text" id="ncNom" class="form-control border-glass rounded-3"
+                           placeholder="Nom complet du client" autocomplete="off">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Téléphone</label>
+                    <input type="tel" id="ncTel" class="form-control border-glass rounded-3"
+                           placeholder="7X XXX XX XX">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Adresse</label>
+                    <input type="text" id="ncAdresse" class="form-control border-glass rounded-3"
+                           placeholder="Quartier, ville...">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Numéro CNI</label>
+                    <input type="text" id="ncCni" class="form-control border-glass rounded-3"
+                           placeholder="Ex: 1234567890123">
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-2 pb-4 px-4">
+                <button type="button" class="btn btn-light px-4" onclick="closeNewClientModal()">Annuler</button>
+                <button type="button" class="btn btn-primary px-5 fw-bold" id="btnSaveNewClient"
+                        onclick="saveNewClient()">
+                    <i class="fas fa-save me-2"></i>Créer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Taxe config -->
+<script type="application/json" id="devisTaxeConfig">
+  {"taxe_active": {{ 'true' if taxe_active else 'false' }}, "taux_taxe": {{ taux_taxe }}}
+</script>
+<script>
+    let devisItems = [];
+    let devisModal;
+    let newClientModal;
+    
+    // ===== TAXE =====
+    const _taxeCfg = JSON.parse(document.getElementById('devisTaxeConfig').textContent);
+    const TAXE_ACTIVE_CONFIG = _taxeCfg.taxe_active;
+    const TAUX_TAXE = _taxeCfg.taux_taxe;
+    let taxeEnabled = false;
+
+    function toggleTaxeDevis() {
+        if (!TAXE_ACTIVE_CONFIG) return;
+        taxeEnabled = !taxeEnabled;
+        const btn = document.getElementById('btnToggleTaxeDevis');
+        if (taxeEnabled) {
+            btn.classList.remove('btn-outline-warning');
+            btn.classList.add('btn-warning');
+            btn.style.color = '#000';
+        } else {
+            btn.classList.add('btn-outline-warning');
+            btn.classList.remove('btn-warning');
+            btn.style.color = '';
+        }
+        updateDevisTable();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        devisModal = new bootstrap.Modal(document.getElementById('devisModal'));
+        newClientModal = new bootstrap.Modal(document.getElementById('newClientModal'), {
+            backdrop: false  // Pas de backdrop pour rester visible sur le modal devis
+        });
+    });
+
+    /* ===== CRÉATION RAPIDE CLIENT ===== */
+    function openNewClientModal() {
+        document.getElementById('ncNom').value = '';
+        document.getElementById('ncTel').value = '';
+        document.getElementById('ncAdresse').value = '';
+        document.getElementById('ncCni').value = '';
+        document.getElementById('newClientError').classList.add('d-none');
+        newClientModal.show();
+        setTimeout(() => document.getElementById('ncNom').focus(), 300);
+    }
+
+    function closeNewClientModal() {
+        newClientModal.hide();
+    }
+
+    async function saveNewClient() {
+        const nom = document.getElementById('ncNom').value.trim();
+        if (!nom) {
+            const err = document.getElementById('newClientError');
+            err.textContent = 'Le nom est obligatoire.';
+            err.classList.remove('d-none');
+            document.getElementById('ncNom').focus();
+            return;
+        }
+
+        const btn = document.getElementById('btnSaveNewClient');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Création...';
+
+        const res = await apiRequest('/devis/client/create', {
+            method: 'POST',
+            body: JSON.stringify({
+                nom: nom,
+                telephone: document.getElementById('ncTel').value.trim(),
+                adresse: document.getElementById('ncAdresse').value.trim(),
+                cni: document.getElementById('ncCni').value.trim()
+            })
+        });
+
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save me-2"></i>Créer';
+
+        if (res.success) {
+            // Ajouter l'option dans le select
+            const select = document.getElementById('clientSelect');
+            const option = new Option(res.client.nom, res.client.id, true, true);
+            select.add(option);
+            select.value = res.client.id;
+
+            closeNewClientModal();
+            showNotification(`Client "${res.client.nom}" créé et sélectionné !`, 'success');
+        } else {
+            const err = document.getElementById('newClientError');
+            err.textContent = res.error || 'Erreur lors de la création.';
+            err.classList.remove('d-none');
+        }
+    }
+
+    // Valider avec Entrée dans le champ Nom
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('ncNom').addEventListener('keydown', e => {
+            if (e.key === 'Enter') saveNewClient();
+        });
+    });
+
+    function openNewDevisModal() {
+        document.getElementById('devisModalTitle').innerHTML = '<i class="fas fa-file-invoice-dollar me-2"></i>Nouveau Devis';
+        document.getElementById('devisId').value = '';
+        document.getElementById('clientSelect').value = '';
+        devisItems = [];
+        taxeEnabled = false;
+        if(document.getElementById('btnToggleTaxeDevis')) {
+            document.getElementById('btnToggleTaxeDevis').classList.add('btn-outline-warning');
+            document.getElementById('btnToggleTaxeDevis').classList.remove('btn-warning');
+            document.getElementById('btnToggleTaxeDevis').style.color = '';
+        }
+        
+        // Reset catalog
+        document.getElementById('catSearchInput').value = '';
+        switchCatalogueTab('article');
+        
+        updateDevisTable();
+        devisModal.show();
+    }
+
+    async function editDevis(id) {
+        const data = await apiRequest(`/devis/${id}`);
+        if (!data.error) {
+            document.getElementById('devisModalTitle').innerHTML = '<i class="fas fa-edit me-2"></i>Modifier Devis';
+            document.getElementById('devisId').value = data.id;
+            document.getElementById('clientSelect').value = data.client_id;
+            devisItems = data.items.map(i => ({
+                id: i.id, nom: i.nom, prix_vente: i.prix_unitaire, prix_achat: i.prix_achat, quantite: i.quantite
+            }));
+            
+            // Initialiser catalogue
+            document.getElementById('catSearchInput').value = '';
+            switchCatalogueTab('article');
+            
+            updateDevisTable();
+            devisModal.show();
+        }
+    }
+
+    // Catalogue Logic
+    let devisCatSearchTimeout = null;
+    let devisCurrentCatType = 'article';
+    
+    function switchCatalogueTab(type) {
+        devisCurrentCatType = type;
+        document.getElementById('tabArticlesBtn').classList.toggle('active', type === 'article');
+        document.getElementById('tabServicesBtn').classList.toggle('active', type === 'service');
+        loadDevisCatalogue();
+    }
+
+    function debounceSearch(val) {
+        clearTimeout(devisCatSearchTimeout);
+        devisCatSearchTimeout = setTimeout(() => {
+            loadDevisCatalogue(val);
+        }, 300);
+    }
+
+    async function loadDevisCatalogue(q = '') {
+        const list = document.getElementById('catalogueResultsList');
+        list.innerHTML = '<div class="text-center p-4 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Chargement...</div>';
+        
+        try {
+            const url = `/vente/search_articles?q=${encodeURIComponent(q)}&type_article=${devisCurrentCatType}`;
+            const res = await fetch(url);
+            const data = await res.json();
+            
+            if (data.length === 0) {
+                list.innerHTML = `<div class="text-center p-4 text-muted"><i class="fas fa-info-circle mb-2 fa-2x opacity-50"></i><br>Aucun résultat</div>`;
+                return;
+            }
+            
+            list.innerHTML = data.map(item => {
+                const icon = item.type_article === 'service' ? 'fa-concierge-bell' : 'fa-box';
+                const stockBadge = item.type_article === 'article' ? 
+                    `<span class="catalogue-badge-stock"><i class="fas fa-cubes me-1"></i>${item.stock}</span>` : '';
+                return `
+                    <div class="devis-catalogue-item" onclick="addArticleToDevis(${item.id}, '${item.nom.replace(/'/g, "\\'")}', ${item.prix_vente}, ${item.prix_achat})">
+                        <div class="devis-item-icon"><i class="fas ${icon}"></i></div>
+                        <div class="flex-grow-1">
+                            <div class="fw-bold" style="font-size:0.9rem;">${item.nom}</div>
+                            <div class="d-flex align-items-center gap-2 mt-1">
+                                <span class="text-primary fw-bold small">${formatCurrency(item.prix_vente)}</span>
+                                ${stockBadge}
+                            </div>
+                        </div>
+                        <i class="fas fa-plus text-primary opacity-50"></i>
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            list.innerHTML = `<div class="text-center p-4 text-danger">Erreur de chargement</div>`;
+        }
+    }
+
+    function addArticleToDevis(id, nom, prix_vente, prix_achat) {
+        const existing = devisItems.find(i => i.id == id);
+        if (existing) {
+            existing.quantite++;
+        } else {
+            devisItems.push({
+                id: id,
+                nom: nom,
+                prix_vente: parseFloat(prix_vente),
+                prix_achat: parseFloat(prix_achat),
+                quantite: 1
+            });
+        }
+        updateDevisTable();
+        showNotification(nom + " ajouté");
+    }
+
+    function updateDevisTable() {
+        const container = document.getElementById('devisLignesContainer');
+        const empty = document.getElementById('devisPanierEmpty');
+        const count = document.getElementById('devisPanierCount');
+        const totalBar = document.getElementById('devisTotalBar');
+        
+        if (devisItems.length === 0) {
+            empty.style.display = 'block';
+            container.innerHTML = '';
+            count.innerText = '0 article';
+            totalBar.style.display = 'none';
+            document.getElementById('devisTotal').innerText = '0 FCFA';
+            return;
+        }
+        
+        empty.style.display = 'none';
+        totalBar.style.display = 'flex';
+        count.innerText = devisItems.length + ' article(s)';
+
+        let total = 0, benef = 0;
+
+        container.innerHTML = devisItems.map((item, idx) => {
+            const st = item.prix_vente * item.quantite;
+            const b = (item.prix_vente - item.prix_achat) * item.quantite;
+            total += st; benef += b;
+            return `
+                <div class="devis-ligne-item">
+                    <div class="ligne-nom">${item.nom}</div>
+                    <div class="ligne-prix">${formatCurrency(item.prix_vente)} x</div>
+                    <input type="number" value="${item.quantite}" min="1" onchange="updateQty(${idx}, this.value)">
+                    <div class="ligne-sous-total">${formatCurrency(st)}</div>
+                    <button type="button" class="btn-remove-ligne" onclick="removeItem(${idx})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+        }).join('');
+        
+        let taxeAmount = taxeEnabled ? Math.round(total * TAUX_TAXE / 100) : 0;
+        let totalTTC = total + taxeAmount;
+        
+        document.getElementById('devisTotal').innerText = formatCurrency(totalTTC);
+        document.getElementById('beneficeEstime').innerText = formatCurrency(benef);
+        
+        const taxeRow = document.getElementById('devisTaxeRow');
+        if (taxeRow) {
+            if (taxeEnabled) {
+                taxeRow.classList.remove('d-none');
+                document.getElementById('devisTaxeAmount').innerText = formatCurrency(taxeAmount);
+            } else {
+                taxeRow.classList.add('d-none');
+            }
+        }
+    }
+
+    function updateQty(idx, val) {
+        devisItems[idx].quantite = Math.max(1, parseInt(val));
+        updateDevisTable();
+    }
+
+    function removeItem(idx) {
+        devisItems.splice(idx, 1);
+        updateDevisTable();
+    }
+
+    async function saveDevis() {
+        const cid = document.getElementById('clientSelect').value;
+        if (!cid || devisItems.length === 0) return showNotification("Données manquantes", "error");
+
+        const id = document.getElementById('devisId').value;
+        const res = await apiRequest(id ? `/devis/${id}/update` : '/devis/create', {
+            method: 'POST',
+            body: JSON.stringify({ client_id: cid, items: devisItems, taxe_appliquee: taxeEnabled })
+        });
+
+        if (res.success) {
+            showNotification('Devis enregistré !');
+            setTimeout(() => location.reload(), 1000);
+        }
+    }
+
+    async function confirmDevis(id) {
+        if (confirm('Charger ce devis dans l\'écran de vente pour appliquer des remises ou choisir un paiement ?')) {
+            window.location.href = `/vente/?load_devis_id=${id}`;
+        }
+    }
+
+    async function cancelDevis(id) {
+        if (!confirm('Annuler et barrer ce devis ?')) return;
+
+        const res = await apiRequest(`/devis/${id}/cancel`, {
+            method: 'POST'
+        });
+
+        if (res.success) {
+            showNotification('Devis annulé et barré', 'success');
+            setTimeout(() => location.reload(), 700);
+        } else {
+            showNotification(res.error || 'Erreur lors de l\'annulation', 'error');
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,358 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Pointage - GestionBois{% endblock %}
+
+{% block extra_css %}
+<style>
+    .pointage-container {
+        max-width: 800px;
+        margin: 2rem auto;
+    }
+    .scan-card {
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        color: white;
+        border-radius: 1rem;
+        padding: 3rem;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+    }
+    .barcode-input {
+        background: rgba(255,255,255,0.2);
+        border: 2px solid rgba(255,255,255,0.4);
+        border-radius: 0.5rem;
+        color: white;
+        font-size: 2rem;
+        text-align: center;
+        padding: 1rem;
+        width: 100%;
+        outline: none;
+        transition: all 0.3s;
+    }
+    .barcode-input:focus {
+        background: rgba(255,255,255,0.3);
+        border-color: white;
+        box-shadow: 0 0 15px rgba(255,255,255,0.3);
+    }
+    .barcode-input::placeholder {
+        color: rgba(255,255,255,0.6);
+        font-size: 1.2rem;
+    }
+    .agent-preview {
+        display: none;
+        margin-top: 2rem;
+        background: rgba(255,255,255,0.1);
+        border-radius: 1rem;
+        padding: 1.5rem;
+        animation: fadeIn 0.5s;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .agent-photo {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        border: 3px solid white;
+        object-fit: cover;
+        margin-bottom: 1rem;
+    }
+    .log-card {
+        border-top: 4px solid #3b82f6;
+    }
+    .status-badge {
+        font-size: 0.8rem;
+        padding: 0.3rem 0.6rem;
+        border-radius: 1rem;
+    }
+    .status-present { background-color: #d1fae5; color: #065f46; }
+    .status-retard { background-color: #fef3c7; color: #92400e; }
+    .status-absent { background-color: #fee2e2; color: #991b1b; }
+    .scan-flash {
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: white;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 9999;
+        transition: opacity 0.1s;
+    }
+    .scan-flash.active {
+        opacity: 0.5;
+    }
+    #reader {
+        width: 100%;
+        max-width: 500px;
+        margin: 1.5rem auto;
+        border-radius: 1rem;
+        overflow: hidden;
+        display: none;
+        border: 2px solid rgba(255,255,255,0.3);
+    }
+    .btn-camera {
+        background: rgba(255,255,255,0.2);
+        border: 1px solid rgba(255,255,255,0.4);
+        color: white;
+        margin-top: 1rem;
+    }
+    .btn-camera:hover {
+        background: rgba(255,255,255,0.3);
+        color: white;
+    }
+    .btn-check:checked + .btn-outline-light {
+        background-color: white !important;
+        color: #1d4ed8 !important;
+        border-color: white !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="flash" class="scan-flash"></div>
+<div class="container pointage-container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="fas fa-clock me-2"></i>Pointage Quotidien</h1>
+        <a href="{{ url_for('parametres.index', tab='agents') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Retour Paramètres
+        </a>
+    </div>
+
+    <!-- Zone de Scan -->
+    <div class="scan-card">
+        <h2 class="mb-4">Scanner votre Badge</h2>
+        <div class="mb-4 d-flex justify-content-center">
+            <div class="btn-group w-75" role="group" aria-label="Type de pointage">
+                <input type="radio" class="btn-check" name="pointage_type" id="typeEntree" value="arrivee" checked>
+                <label class="btn btn-outline-light py-3 fw-bold" for="typeEntree">
+                    <i class="fas fa-sign-in-alt me-2"></i>ENTRÉE (DÉBUT)
+                </label>
+
+                <input type="radio" class="btn-check" name="pointage_type" id="typeDescente" value="depart">
+                <label class="btn btn-outline-light py-3 fw-bold" for="typeDescente">
+                    <i class="fas fa-sign-out-alt me-2"></i>DESCENTE (FIN)
+                </label>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <input type="text" id="barcodeInput" class="barcode-input" placeholder="Veuillez scanner ou saisir le code agent..." autofocus autocomplete="off">
+        </div>
+        
+        <div class="d-grid gap-2 col-6 mx-auto">
+            <button id="toggleCamera" class="btn btn-camera">
+                <i class="fas fa-camera me-2"></i>Scanner par Caméra
+            </button>
+        </div>
+
+        <div id="reader"></div>
+
+        <p class="text-white-50 small mt-3">Le pointage est automatique lors du scan.</p>
+
+        <!-- Preview Agent après scan -->
+        <div id="agentPreview" class="agent-preview">
+            <img id="agentPhoto" src="" class="agent-photo" alt="">
+            <h3 id="agentName" class="mb-1"></h3>
+            <p id="agentSpec" class="text-white-50 mb-2"></p>
+            <div id="scanMessage" class="alert alert-success py-2 mb-0"></div>
+        </div>
+    </div>
+
+    <!-- Logs du jour -->
+    <div class="card shadow-sm log-card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Pointages d'aujourd'hui</h5>
+            <input type="date" id="logDate" class="form-control form-control-sm w-auto" value="{{ today }}">
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Agent</th>
+                            <th>Arrivée</th>
+                            <th>Départ</th>
+                            <th>Statut</th>
+                            <th class="text-end">H. Travail</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsTableBody">
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">Chargement des données...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script>
+    const barcodeInput = document.getElementById('barcodeInput');
+    const agentPreview = document.getElementById('agentPreview');
+    const logsTableBody = document.getElementById('logsTableBody');
+    const logDateInput = document.getElementById('logDate');
+    const flash = document.getElementById('flash');
+    
+    let isProcessing = false;
+    let lastScanData = "";
+    let lastScanTime = 0;
+
+    // Son de bip (optionnel mais recommandé)
+    const bipSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3');
+
+    // Garder le focus sur l'input
+    document.addEventListener('click', () => barcodeInput.focus());
+
+    // Ecouter l'entrée du code-barre
+    barcodeInput.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            const code = this.value.trim();
+            if (code) {
+                effectuerPointage(code);
+            }
+            this.value = '';
+        }
+    });
+
+    function effectuerPointage(code) {
+        if (isProcessing) return;
+        
+        // Anti-rebond : éviter de scanner le même code en boucle
+        const now = Date.now();
+        if (code === lastScanData && (now - lastScanTime) < 3000) {
+            return; 
+        }
+
+        isProcessing = true;
+        lastScanData = code;
+        lastScanTime = now;
+
+        // Récupérer le type de pointage sélectionné
+        const type = document.querySelector('input[name="pointage_type"]:checked').value;
+
+        // Feedback visuel et sonore (force play)
+        flash.classList.add('active');
+        setTimeout(() => flash.classList.remove('active'), 100);
+        
+        bipSound.currentTime = 0;
+        bipSound.play().catch(e => console.log("Audio play blocked, interaction needed"));
+
+        fetch('{{ url_for("parametres.pointage_scan") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                code_barre: code,
+                type: type // On envoie le type au serveur
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            isProcessing = false;
+            if (data.success) {
+                showPreview(data.agent, data.message);
+                loadLogs();
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(err => {
+            isProcessing = false;
+            console.error(err);
+        });
+    }
+
+    function showPreview(agent, message) {
+        document.getElementById('agentPhoto').src = agent.photo.startsWith('http') ? agent.photo : '/' + agent.photo;
+        document.getElementById('agentName').textContent = agent.nom;
+        document.getElementById('agentSpec').textContent = agent.specialite || 'Personnel';
+        document.getElementById('scanMessage').textContent = message;
+        
+        agentPreview.style.display = 'block';
+        
+        // Cacher après 5 secondes
+        setTimeout(() => {
+            agentPreview.style.display = 'none';
+        }, 5000);
+    }
+
+    function loadLogs() {
+        const date = logDateInput.value;
+        fetch(`{{ url_for("parametres.pointage_logs") }}?date=${date}`)
+        .then(res => res.json())
+        .then(records => {
+            logsTableBody.innerHTML = '';
+            if (records.length === 0) {
+                logsTableBody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">Aucun pointage pour cette date.</td></tr>';
+                return;
+            }
+            records.forEach(r => {
+                const statusClass = r.statut === 'present' ? 'status-present' : (r.statut === 'retard' ? 'status-retard' : 'status-absent');
+                logsTableBody.innerHTML += `
+                    <tr>
+                        <td><strong>${r.agent}</strong></td>
+                        <td>${r.arrivee}</td>
+                        <td>${r.depart}</td>
+                        <td><span class="status-badge ${statusClass}">${r.statut.toUpperCase()}</span></td>
+                        <td class="text-end fw-bold">${r.heures ? r.heures.toFixed(2) + ' h' : '-'}</td>
+                    </tr>
+                `;
+            });
+        });
+    }
+
+    logDateInput.addEventListener('change', loadLogs);
+    
+    // QR Code Scanner
+    let html5QrCode;
+    const toggleCameraBtn = document.getElementById('toggleCamera');
+    const readerDiv = document.getElementById('reader');
+
+    toggleCameraBtn.addEventListener('click', () => {
+        if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode("reader");
+            readerDiv.style.display = 'block';
+            
+            const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+            
+            html5QrCode.start(
+                { facingMode: "environment" }, 
+                config,
+                (decodedText) => {
+                    // Success callback
+                    effectuerPointage(decodedText);
+                    // On peut arrêter ou continuer. Ici on continue pour d'autres scans.
+                    // Pour éviter les scans multiples trop rapides de la même personne :
+                    // On pourrait ajouter un petit flag de délai
+                },
+                (errorMessage) => {
+                    // console.log(errorMessage);
+                }
+            ).catch(err => {
+                console.error("Erreur caméra:", err);
+                alert("Impossible d'accéder à la caméra.");
+                readerDiv.style.display = 'none';
+                html5QrCode = null;
+            });
+            
+            toggleCameraBtn.innerHTML = '<i class="fas fa-stop me-2"></i>Arrêter la Caméra';
+            toggleCameraBtn.classList.replace('btn-camera', 'btn-danger');
+        } else {
+            html5QrCode.stop().then(() => {
+                readerDiv.style.display = 'none';
+                html5QrCode = null;
+                toggleCameraBtn.innerHTML = '<i class="fas fa-camera me-2"></i>Scanner par Caméra';
+                toggleCameraBtn.classList.replace('btn-danger', 'btn-camera');
+            }).catch(err => console.error(err));
+        }
+    });
+
+    // Initial load
+    const now = new Date();
+    logDateInput.value = now.toISOString().split('T')[0];
+    loadLogs();
+</script>
+{% endblock %}

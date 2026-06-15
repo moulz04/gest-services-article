@@ -1,0 +1,149 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Vente Validée - {{ vente.numero_facture }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .success-icon {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        box-shadow: 0 8px 25px rgba(40,167,69,0.35);
+    }
+
+    .action-card {
+        border: none;
+        border-radius: 16px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        overflow: hidden;
+    }
+    .action-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 30px rgba(0,0,0,0.12) !important;
+    }
+
+    .invoice-mini {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 1rem 1.2rem;
+        font-size: 0.875rem;
+        text-align: left;
+        border: 1px solid #e9ecef;
+    }
+    .invoice-mini .row-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0;
+        border-bottom: 1px dashed #dee2e6;
+    }
+    .invoice-mini .row-item:last-child {
+        border-bottom: none;
+    }
+    .total-badge {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 12px 20px;
+        border-radius: 10px;
+        font-size: 1.2rem;
+        font-weight: 800;
+        text-align: center;
+        margin-top: 0.75rem;
+    }
+    .pret-badge {
+        background: #fff3cd;
+        border-left: 4px solid #ffc107;
+        color: #856404;
+        padding: 10px 16px;
+        border-radius: 0 10px 10px 0;
+        font-size: 0.95rem;
+        margin-top: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-7 col-md-9">
+
+            <!-- En-tête succès -->
+            <div class="text-center mb-4">
+                <div class="success-icon">
+                    <i class="fas fa-check fa-2x text-white"></i>
+                </div>
+                <h2 class="fw-bold mb-1">Vente Enregistrée !</h2>
+                <p class="text-muted">Facture <strong>{{ vente.numero_facture }}</strong> — {{ vente.date_vente.strftime('%d/%m/%Y à %H:%M') }}</p>
+            </div>
+
+            <!-- Mini aperçu de la facture -->
+            <div class="card shadow-sm mb-4 action-card">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold text-uppercase text-muted mb-3" style="letter-spacing:1px; font-size:0.78rem;">
+                        <i class="fas fa-receipt me-2"></i>Récapitulatif
+                    </h6>
+                    <div class="invoice-mini">
+                        {% for ligne in vente.lignes %}
+                        <div class="row-item">
+                            <span>
+                                {{ ligne.article.nom }}
+                                {% if ligne.article.type_article == 'service' %}<span class="text-muted"> (Service)</span>{% endif %}
+                                <span class="text-muted ms-1">× {{ ligne.quantite }}</span>
+                            </span>
+                            <span class="fw-semibold">{{ ligne.sous_total|format_currency }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="total-badge mt-3">
+                        TOTAL : {{ vente.total_ttc|format_currency }}
+                    </div>
+
+                    {% if vente.montant_pret and vente.montant_pret > 0 %}
+                    <div class="pret-badge">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Solde restant à régler :</strong>
+                        <span class="fw-bold text-danger ms-1">{{ vente.montant_pret|format_currency }}</span>
+                    </div>
+                    {% endif %}
+
+                    <div class="mt-3 text-muted" style="font-size:0.875rem;">
+                        <i class="fas fa-credit-card me-1"></i>
+                        Paiement : {{ vente.mode_paiement|replace('_', ' ')|title }}
+                        {% if vente.client %}
+                        &nbsp;|&nbsp;<i class="fas fa-user me-1"></i>{{ vente.client.nom }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="d-grid gap-3">
+                <!-- Voir la facture -->
+                <a href="{{ url_for('vente.telecharger_facture', vente_id=vente.id) }}"
+                    class="btn btn-primary btn-lg py-3 rounded-4 shadow-sm fw-bold">
+                    <i class="fas fa-eye me-2"></i>Voir la Facture
+                </a>
+
+                <!-- Envoyer sur WhatsApp -->
+                <a href="{{ whatsapp_url }}" target="_blank"
+                    class="btn btn-lg py-3 rounded-4 shadow-sm fw-bold text-white"
+                    style="background-color: #25D366; border-color: #25D366;">
+                    <i class="fab fa-whatsapp me-2"></i>Envoyer par WhatsApp
+                </a>
+
+                <div class="text-center pt-2">
+                    <a href="{{ url_for('vente.index') }}" class="btn btn-light px-5 py-2 rounded-3 text-muted fw-semibold">
+                        <i class="fas fa-plus-circle me-2"></i>Nouvelle Vente
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1062 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Paiement Prêts - GesByMoulz{% endblock %}
+
+{% block extra_css %}
+<style>
+    .loan-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .loan-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1) !important;
+    }
+    .client-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--bs-primary-bg-subtle, #e0f2fe);
+        color: var(--bs-primary, #0284c7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+    }
+    .burger-menu {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        z-index: 1050;
+    }
+    .burger-btn {
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: whitesmoke !important;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+    .burger-btn:hover {
+        background: rgba(255, 255, 255, 0.25);
+    }
+    .card-border-top {
+        border-top: 4px solid var(--bs-warning, #f59e0b) !important;
+    }
+
+    /* Progress bar */
+    .creance-progress {
+        height: 6px;
+        border-radius: 10px;
+        background: #e2e8f0;
+        overflow: hidden;
+        margin-top: 6px;
+    }
+    .creance-progress-bar {
+        height: 100%;
+        border-radius: 10px;
+        background: linear-gradient(90deg, #22c55e, #16a34a);
+        transition: width 0.5s ease;
+    }
+
+    /* ===== MODALE CRÉANCE ===== */
+    #nouvelleCreanceModal .modal-header {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: white;
+        border-radius: 1rem 1rem 0 0;
+    }
+
+    /* Catalogue articles dans le modal */
+    .creance-catalogue-panel {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        height: 340px;
+    }
+    .creance-catalogue-header {
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 10px 12px;
+    }
+    .creance-catalogue-results {
+        overflow-y: auto;
+        flex: 1;
+    }
+    .article-result-item {
+        display: flex;
+        align-items: center;
+        padding: 10px 14px;
+        cursor: pointer;
+        border-bottom: 1px solid #f1f5f9;
+        transition: background 0.15s;
+        gap: 10px;
+    }
+    .article-result-item:hover {
+        background: #fef9ec;
+    }
+    .article-result-item:last-child {
+        border-bottom: none;
+    }
+    .article-result-item .art-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #f59e0b22, #f59e0b44);
+        color: #d97706;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 0.85rem;
+    }
+    .article-result-item .art-icon.service {
+        background: linear-gradient(135deg, #6366f122, #6366f144);
+        color: #4f46e5;
+    }
+    .article-result-item .art-info {
+        flex: 1;
+        min-width: 0;
+    }
+    .article-result-item .art-name {
+        font-weight: 600;
+        font-size: 0.875rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .article-result-item .art-meta {
+        font-size: 0.75rem;
+        color: #94a3b8;
+    }
+    .article-result-item .art-price {
+        font-weight: 700;
+        color: #0284c7;
+        font-size: 0.875rem;
+        flex-shrink: 0;
+    }
+
+    /* Lignes panier créance */
+    .creance-panier {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        min-height: 120px;
+    }
+    .creance-panier-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        color: #94a3b8;
+        text-align: center;
+    }
+    .creance-ligne-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-bottom: 1px solid #f1f5f9;
+        background: white;
+        animation: slideIn 0.2s ease;
+    }
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateX(-10px); }
+        to   { opacity: 1; transform: translateX(0); }
+    }
+    .creance-ligne-item:last-child { border-bottom: none; }
+    .creance-ligne-item .ligne-nom {
+        flex: 1;
+        min-width: 0;
+        font-size: 0.875rem;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .creance-ligne-item .ligne-type-badge {
+        font-size: 0.65rem;
+        padding: 2px 6px;
+        border-radius: 10px;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+    .creance-ligne-item input[type="number"] {
+        width: 80px;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 4px 6px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-align: right;
+    }
+    .creance-ligne-item input[type="number"]:focus {
+        outline: none;
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 2px rgba(245,158,11,0.15);
+    }
+    .creance-ligne-item .ligne-sous-total {
+        width: 90px;
+        text-align: right;
+        font-weight: 700;
+        font-size: 0.875rem;
+        color: #0284c7;
+        flex-shrink: 0;
+    }
+    .btn-remove-ligne {
+        background: none;
+        border: none;
+        color: #ef4444;
+        cursor: pointer;
+        width: 26px;
+        height: 26px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        transition: background 0.15s;
+        flex-shrink: 0;
+        font-size: 0.8rem;
+    }
+    .btn-remove-ligne:hover { background: #fee2e2; }
+
+    .creance-total-bar {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        border: 2px solid #f59e0b;
+        border-radius: 10px;
+        padding: 12px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    /* Tabs catalogue */
+    .creance-type-tabs {
+        display: flex;
+        gap: 6px;
+        padding: 0 12px 10px;
+    }
+    .creance-type-tab {
+        border: 1px solid #e2e8f0;
+        background: white;
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+        color: #64748b;
+    }
+    .creance-type-tab.active {
+        background: #f59e0b;
+        border-color: #f59e0b;
+        color: white;
+    }
+    .catalogue-badge-stock {
+        font-size: 0.65rem;
+        padding: 2px 5px;
+        border-radius: 4px;
+        background: #f1f5f9;
+        color: #64748b;
+    }
+</style>
+{% endblock %}
+
+{% block container_class %}container mt-5 pt-3 position-relative{% endblock %}
+
+{% block content %}
+<!-- Menu Burger Mobile -->
+<div class="burger-menu d-lg-none">
+    <div class="dropdown">
+        <button class="burger-btn" type="button" data-bs-toggle="dropdown">
+            <i class="fas fa-bars fa-lg text-dark"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2 mt-2">
+            <li><a class="dropdown-item py-2 px-3 rounded-3" href="{{ url_for('vente.index') }}"><i class="fas fa-shopping-cart me-2 text-primary"></i> Vente</a></li>
+            <li><a class="dropdown-item py-2 px-3 rounded-3 active" href="{{ url_for('vente.liste_prets') }}"><i class="fas fa-hand-holding-usd me-2 text-white"></i> Paiement Prêt</a></li>
+            <li><a class="dropdown-item py-2 px-3 rounded-3" href="{{ url_for('devis.index') }}"><i class="fas fa-file-invoice-dollar me-2 text-primary"></i> Devis</a></li>
+            {% if current_user.has_permission('parametres') or current_user.role == 'admin' %}
+            <li><a class="dropdown-item py-2 px-3 rounded-3" href="{{ url_for('parametres.depenses_index') }}"><i class="fas fa-receipt me-2 text-primary"></i> Dépenses</a></li>
+            {% endif %}
+            <li><a class="dropdown-item py-2 px-3 rounded-3" href="{{ url_for('parametres.index') }}"><i class="fas fa-sliders-h me-2 text-primary"></i> Gestion</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item py-2 px-3 rounded-3 text-danger" href="{{ url_for('auth.logout') }}"><i class="fas fa-sign-out-alt me-2"></i> Déconnexion</a></li>
+        </ul>
+    </div>
+</div>
+
+<!-- En-tête -->
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h4 class="mb-1"><i class="fas fa-hand-holding-usd me-2 text-warning"></i>Suivi des Prêts &amp; Créances</h4>
+        <p class="text-muted mb-0">Visualisez les clients qui vous doivent de l'argent et enregistrez leurs remboursements.</p>
+    </div>
+    {% set ns = namespace(total=0.0) %}
+    {% for c_id, client_data in prets_par_client.items() %}
+        {% set ns.total = ns.total + client_data.total_du %}
+    {% endfor %}
+    <div class="col-auto d-flex align-items-center gap-3 flex-wrap">
+        <button class="btn btn-warning fw-bold rounded-pill px-4 shadow-sm" onclick="openNouvelleCreanceModal()">
+            <i class="fas fa-plus me-2"></i>Nouvelle Vente
+        </button>
+        <button class="btn btn-outline-secondary rounded-pill px-4 fw-bold" onclick="openHistoriqueModal()">
+            <i class="fas fa-history me-2"></i>Historique
+            {% if prets_rembourses %}
+            <span class="badge bg-success ms-1 rounded-pill">{{ prets_rembourses|length }}</span>
+            {% endif %}
+        </button>
+        <div class="card border-0 shadow-sm px-4 py-3 bg-warning-subtle text-warning-emphasis rounded-4">
+            <small class="text-uppercase fw-bold text-muted d-block small">Total restant dû</small>
+            <span class="fs-4 fw-bold">{{ ns.total|format_currency }} FCFA</span>
+        </div>
+    </div>
+</div>
+
+<!-- Liste des créances -->
+<div class="row">
+    <div class="col-12">
+        {% if not prets_par_client %}
+        <div class="card glass-card border-0 rounded-4 shadow-sm text-center py-5">
+            <div class="card-body">
+                <div class="mb-3"><i class="fas fa-check-circle text-success fa-3x"></i></div>
+                <h5 class="fw-bold">Aucune créance en cours !</h5>
+                <p class="text-muted">Tous vos clients sont à jour dans leurs paiements.</p>
+                <button class="btn btn-warning fw-bold rounded-pill px-4" onclick="openNouvelleCreanceModal()">
+                    <i class="fas fa-plus me-2"></i>Enregistrer une Créance
+                </button>
+            </div>
+        </div>
+        {% else %}
+        <div class="row g-4">
+            {% for client_id, client_data in prets_par_client.items() %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card glass-card border-0 rounded-4 shadow-sm loan-card card-border-top h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="client-avatar">{{ client_data.client_nom[0]|upper }}</div>
+                            <div>
+                                <h6 class="fw-bold mb-0">{{ client_data.client_nom }}</h6>
+                                <small class="text-muted"><i class="fas fa-phone me-1 small"></i>{{ client_data.client_telephone }}</small>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded-3 mb-3">
+                            <span class="text-muted small">Créance totale :</span>
+                            <span class="fw-bold text-danger">{{ client_data.total_du|format_currency }} FCFA</span>
+                        </div>
+                        <h6 class="fw-bold small mb-2"><i class="fas fa-file-invoice-dollar me-1 text-primary"></i>Factures impayées ({{ client_data.ventes|length }})</h6>
+                        <div class="list-group list-group-flush" style="max-height: 220px; overflow-y: auto;">
+                            {% for vente in client_data.ventes %}
+                            <div class="list-group-item px-0 py-2 bg-transparent border-light">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <div>
+                                        <div class="fw-bold small">{{ vente.numero_facture }}</div>
+                                        <small class="text-muted">{{ vente.date_vente.strftime('%d/%m/%Y %H:%M') }}</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <div class="fw-bold text-danger small">{{ vente.montant_pret|format_currency }} FCFA</div>
+                                        <small class="text-muted" style="font-size:0.72rem;">sur {{ vente.total_ttc|format_currency }}</small>
+                                    </div>
+                                </div>
+                                {% set paye = (vente.total_ttc|float - vente.montant_pret|float) %}
+                                {% set pct = ((paye / vente.total_ttc|float) * 100)|round(0) if vente.total_ttc|float > 0 else 0 %}
+                                <div class="creance-progress">
+                                    <div class="creance-progress-bar" style="width:{{ pct }}%;"></div>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mt-1">
+                                    <small class="text-success" style="font-size:0.7rem;">{{ pct|int }}% remboursé</small>
+                                    <div class="d-flex gap-1">
+                                        <button class="btn btn-sm btn-warning rounded-pill px-2 py-1"
+                                                onclick="openPaymentModal('{{ vente.id }}', '{{ vente.numero_facture }}', '{{ vente.montant_pret }}')"
+                                                title="Régler ce prêt">
+                                            <i class="fas fa-coins"></i>
+                                        </button>
+                                        <a href="{{ url_for('vente.telecharger_facture', vente_id=vente.id) }}"
+                                           target="_blank"
+                                           class="btn btn-sm btn-outline-secondary rounded-pill p-1"
+                                           title="Facture PDF">
+                                            <i class="fas fa-file-pdf"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+
+<!-- ============================================================
+     MODAL NOUVELLE CRÉANCE — avec catalogue articles/services
+============================================================ -->
+<div class="modal fade" id="nouvelleCreanceModal" tabindex="-1" aria-labelledby="nouvelleCreanceLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 shadow-lg border-0">
+
+            <div class="modal-header border-0">
+                <div>
+                    <h5 class="modal-title fw-bold" id="nouvelleCreanceLabel">
+                        <i class="fas fa-hand-holding-usd me-2"></i>Nouvelle Vente en Créance
+                    </h5>
+                    <small class="opacity-75">Le montant total sera enregistré comme solde dû</small>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <div class="row g-4">
+
+                    <!-- ===== COLONNE GAUCHE : Catalogue ===== -->
+                    <div class="col-lg-5">
+                        <div class="fw-bold small text-muted text-uppercase mb-2">
+                            <i class="fas fa-store me-1"></i>Catalogue
+                        </div>
+                        <div class="creance-catalogue-panel">
+                            <!-- Search -->
+                            <div class="creance-catalogue-header">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-white border-end-0">
+                                        <i class="fas fa-search text-muted"></i>
+                                    </span>
+                                    <input type="text" id="catSearchInput" class="form-control border-start-0"
+                                           placeholder="Rechercher article ou service..."
+                                           oninput="debounceSearch(this.value)">
+                                </div>
+                                <!-- Onglets Articles / Services -->
+                                <div class="creance-type-tabs mt-2">
+                                    <button class="creance-type-tab active" id="tabArticlesBtn" onclick="switchCatalogueTab('article')">
+                                        <i class="fas fa-boxes me-1"></i>Articles
+                                    </button>
+                                    <button class="creance-type-tab" id="tabServicesBtn" onclick="switchCatalogueTab('service')">
+                                        <i class="fas fa-concierge-bell me-1"></i>Services
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- Résultats -->
+                            <div class="creance-catalogue-results" id="catalogueResultsList">
+                                <div class="text-center p-4 text-muted small">
+                                    <i class="fas fa-spinner fa-spin me-2"></i>Chargement...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== COLONNE DROITE : Panier + Client ===== -->
+                    <div class="col-lg-7 d-flex flex-column gap-3">
+
+                        <!-- Client -->
+                        <div>
+                            <label class="form-label fw-bold small text-muted text-uppercase">
+                                <i class="fas fa-user me-1"></i>Client <span class="text-danger">*</span>
+                            </label>
+                            <div class="d-flex gap-2">
+                                <select class="form-select rounded-3" id="creanceClientSelect">
+                                    <option value="">— Choisir un client —</option>
+                                    {% for client in clients %}
+                                    <option value="{{ client.id }}">{{ client.nom }}{% if client.telephone %} · {{ client.telephone }}{% endif %}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="button" class="btn btn-outline-primary rounded-3 flex-shrink-0 px-3"
+                                        onclick="toggleNouveauClientCreance()" title="Nouveau client">
+                                    <i class="fas fa-user-plus"></i>
+                                </button>
+                            </div>
+                            <!-- Formulaire nouveau client -->
+                            <div id="nouveauClientCreanceForm" class="d-none bg-light p-3 rounded-3 mt-2 border">
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control form-control-sm" id="ncNom" placeholder="Nom *">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="text" class="form-control form-control-sm" id="ncTel" placeholder="Téléphone">
+                                    </div>
+                                    <div class="col-12">
+                                        <input type="text" class="form-control form-control-sm" id="ncAdresse" placeholder="Adresse (facultatif)">
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-end gap-2 mt-2">
+                                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" onclick="toggleNouveauClientCreance()">Annuler</button>
+                                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" onclick="creerNouveauClientCreance()">
+                                        <i class="fas fa-save me-1"></i>Enregistrer
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panier créance -->
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label fw-bold small text-muted text-uppercase mb-0">
+                                    <i class="fas fa-shopping-basket me-1"></i>Articles sélectionnés
+                                </label>
+                                <span class="badge bg-warning text-dark rounded-pill" id="creancePanierCount">0 article</span>
+                            </div>
+
+                            <div class="creance-panier" id="creancePanier">
+                                <div class="creance-panier-empty" id="creancePanierEmpty">
+                                    <i class="fas fa-arrow-left fa-2x opacity-25 mb-2"></i>
+                                    <small>Cliquez sur un article ou service pour l'ajouter</small>
+                                </div>
+                                <div id="creanceLignesContainer"></div>
+                            </div>
+                        </div>
+
+                        <!-- Total -->
+                        <div class="creance-total-bar" id="creanceTotalBar" style="display:none;">
+                            <div>
+                                <div class="fw-bold text-warning-emphasis small text-uppercase">Total de la créance</div>
+                                <small class="text-muted">Montant intégral enregistré comme solde dû</small>
+                            </div>
+                            <span class="fs-3 fw-bold text-danger" id="creanceTotalDisplay">0 FCFA</span>
+                        </div>
+
+                        <!-- Note -->
+                        <div>
+                            <label class="form-label fw-bold small text-muted text-uppercase">
+                                <i class="fas fa-sticky-note me-1"></i>Note (facultatif)
+                            </label>
+                            <input type="text" class="form-control rounded-3" id="creanceNote"
+                                   placeholder="Ex: Achat à crédit, livraison partielle...">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-warning fw-bold rounded-pill px-5 shadow-sm"
+                        onclick="validerNouvelleCreance()" id="btnValiderCreance">
+                    <i class="fas fa-hand-holding-usd me-2"></i>Enregistrer la créance
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Modal Paiement de Prêt -->
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 shadow-lg border-0">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="paymentModalLabel">Enregistrer un Remboursement</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="paymentForm" method="POST" action="">
+                <div class="modal-body py-4">
+                    <p class="text-muted small">Remboursement pour la facture <strong id="modalFactureNum"></strong>.</p>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Solde restant dû</label>
+                        <div class="form-control bg-light border-0 fw-bold text-danger" id="modalRestantDu"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="montantPaiement" class="form-label small fw-bold">Montant remboursé (FCFA)</label>
+                        <input type="number" class="form-control rounded-3" id="montantPaiement" name="montant" required min="1" step="1">
+                        <div class="form-text text-muted">Saisissez le montant effectivement versé par le client.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="modePaiement" class="form-label small fw-bold">Mode de paiement</label>
+                        <select class="form-select rounded-3" id="modePaiement" name="mode" required>
+                            {% for mode in modes_remboursement %}
+                            <option value="{{ mode }}" {% if loop.first %}selected{% endif %}>{{ mode }}</option>
+                            {% endfor %}
+                        </select>
+                        {% if not modes_remboursement %}
+                        <div class="form-text text-danger">Configurez au moins un moyen de paiement dans Entreprise.</div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-warning text-dark fw-bold rounded-pill px-4"
+                            {% if not modes_remboursement %}disabled{% endif %}>Confirmer le paiement</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Historique -->
+<div class="modal fade" id="historiqueModal" tabindex="-1" aria-labelledby="historiqueModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 shadow-lg border-0">
+            <div class="modal-header border-0 pb-0" style="background: var(--primary-gradient); border-radius: 1rem 1rem 0 0;">
+                <div>
+                    <h5 class="modal-title fw-bold text-white" id="historiqueModalLabel">
+                        <i class="fas fa-history me-2"></i>Historique des Prêts Remboursés
+                    </h5>
+                    <small class="text-white opacity-75">Tous les prêts entièrement soldés</small>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                {% if not prets_rembourses %}
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x text-muted opacity-25 mb-3"></i>
+                    <p class="text-muted">Aucun prêt remboursé pour l'instant.</p>
+                </div>
+                {% else %}
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card border-0 bg-success-subtle rounded-3 p-3 text-center">
+                            <div class="fs-3 fw-bold text-success">{{ prets_rembourses|length }}</div>
+                            <small class="text-muted">Prêts soldés</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-0 bg-primary-subtle rounded-3 p-3 text-center">
+                            <div class="fs-3 fw-bold text-primary">
+                                {% set total_r = namespace(val=0) %}
+                                {% for v in prets_rembourses %}{% set total_r.val = total_r.val + v.total_ttc|float %}{% endfor %}
+                                {{ total_r.val|format_currency }}
+                            </div>
+                            <small class="text-muted">Montant total encaissé</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-0 bg-warning-subtle rounded-3 p-3 text-center">
+                            <div class="fs-3 fw-bold text-warning-emphasis">
+                                {{ prets_rembourses|map(attribute='client')|select|map(attribute='nom')|list|unique|list|length }}
+                            </div>
+                            <small class="text-muted">Clients concernés</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="input-group">
+                        <span class="input-group-text border-end-0 bg-light"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" id="searchHistorique" class="form-control border-start-0 bg-light"
+                               placeholder="Rechercher par client ou numéro de facture..."
+                               oninput="filterHistorique(this.value)">
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle" id="tableHistorique">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Client</th><th>Facture</th><th>Date</th>
+                                <th>Montant</th><th>Mode</th>
+                                <th class="text-center">Statut</th><th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for vente in prets_rembourses %}
+                            <tr class="histo-row">
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="client-avatar" style="width:34px;height:34px;font-size:.9rem;">
+                                            {{ (vente.client.nom if vente.client else 'A')[0]|upper }}
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold small">{{ vente.client.nom if vente.client else 'Client Anonyme' }}</div>
+                                            <small class="text-muted">{{ vente.client.telephone if vente.client and vente.client.telephone else '-' }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="badge bg-light text-dark border fw-bold">{{ vente.numero_facture }}</span></td>
+                                <td><small>{{ vente.date_vente.strftime('%d/%m/%Y') }}</small></td>
+                                <td class="fw-bold">{{ vente.total_ttc|format_currency }} FCFA</td>
+                                <td><span class="badge rounded-pill bg-light text-dark border">{{ vente.mode_paiement }}</span></td>
+                                <td class="text-center">
+                                    <span class="badge bg-success rounded-pill px-3">
+                                        <i class="fas fa-check-circle me-1"></i>Soldé
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <a href="{{ url_for('vente.telecharger_facture', vente_id=vente.id) }}"
+                                       target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                        <i class="fas fa-file-pdf me-1"></i>Facture
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ─── Modaux Bootstrap ───────────────────────────────────────
+    let paymentModal, historiqueModal, nouvelleCreanceModal;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        paymentModal      = new bootstrap.Modal(document.getElementById('paymentModal'));
+        historiqueModal   = new bootstrap.Modal(document.getElementById('historiqueModal'));
+        nouvelleCreanceModal = new bootstrap.Modal(document.getElementById('nouvelleCreanceModal'));
+
+        document.getElementById('nouvelleCreanceModal').addEventListener('shown.bs.modal', () => {
+            loadCatalogue(''); // Charger le catalogue dès l'ouverture
+        });
+        document.getElementById('nouvelleCreanceModal').addEventListener('hidden.bs.modal', resetCreanceModal);
+    });
+
+    // ─── Utilitaires ────────────────────────────────────────────
+    function formatCurrency(val) {
+        const n = Math.round(parseFloat(val) || 0);
+        return n.toLocaleString('fr-FR');
+    }
+
+    // ─── Modal Paiement Prêt ────────────────────────────────────
+    function openPaymentModal(venteId, factureNum, montantPret) {
+        const p = parseFloat(montantPret);
+        document.getElementById('modalFactureNum').textContent  = factureNum;
+        document.getElementById('modalRestantDu').textContent   = formatCurrency(p) + ' FCFA';
+        const inp = document.getElementById('montantPaiement');
+        inp.max   = p;
+        inp.value = p;
+        document.getElementById('paymentForm').action = `/vente/pret/paye/${venteId}`;
+        paymentModal.show();
+    }
+
+    function openHistoriqueModal() { historiqueModal.show(); }
+
+    function filterHistorique(q) {
+        q = q.toLowerCase().trim();
+        document.querySelectorAll('#tableHistorique .histo-row').forEach(row => {
+            row.style.display = !q || row.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+    }
+
+    // ─── État de la créance ──────────────────────────────────────
+    let creanceLignes = [];           // [{article_id, nom, type, prix_unitaire, quantite}]
+    let catalogueTypeActif = 'article';
+    let searchTimer = null;
+
+    function openNouvelleCreanceModal() { nouvelleCreanceModal.show(); }
+
+    function resetCreanceModal() {
+        creanceLignes = [];
+        document.getElementById('creanceClientSelect').value = '';
+        document.getElementById('creanceNote').value = '';
+        document.getElementById('catSearchInput').value = '';
+        document.getElementById('ncNom').value = '';
+        document.getElementById('ncTel').value = '';
+        document.getElementById('ncAdresse').value = '';
+        document.getElementById('nouveauClientCreanceForm').classList.add('d-none');
+        catalogueTypeActif = 'article';
+        document.getElementById('tabArticlesBtn').classList.add('active');
+        document.getElementById('tabServicesBtn').classList.remove('active');
+        renderPanier();
+    }
+
+    // ─── Catalogue articles ──────────────────────────────────────
+    function switchCatalogueTab(type) {
+        catalogueTypeActif = type;
+        document.getElementById('tabArticlesBtn').classList.toggle('active', type === 'article');
+        document.getElementById('tabServicesBtn').classList.toggle('active', type === 'service');
+        loadCatalogue(document.getElementById('catSearchInput').value);
+    }
+
+    function debounceSearch(val) {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => loadCatalogue(val), 280);
+    }
+
+    async function loadCatalogue(query) {
+        const list = document.getElementById('catalogueResultsList');
+        list.innerHTML = '<div class="text-center p-4 text-muted small"><i class="fas fa-spinner fa-spin me-2"></i>Chargement...</div>';
+
+        try {
+            const params = new URLSearchParams({ q: query || '', type_article: catalogueTypeActif });
+            const resp = await fetch(`/vente/search_articles?${params}`);
+            const articles = await resp.json();
+            renderCatalogueResults(articles);
+        } catch (e) {
+            list.innerHTML = '<div class="text-center p-3 text-danger small"><i class="fas fa-exclamation-circle me-1"></i>Erreur de chargement</div>';
+        }
+    }
+
+    function renderCatalogueResults(articles) {
+        const list = document.getElementById('catalogueResultsList');
+        if (!articles.length) {
+            list.innerHTML = `
+                <div class="text-center p-4 text-muted small">
+                    <i class="fas fa-search-minus fa-2x opacity-25 mb-2 d-block"></i>
+                    Aucun résultat trouvé.
+                </div>`;
+            return;
+        }
+
+        list.innerHTML = articles.map(art => {
+            const isService = art.type_article === 'service';
+            const iconClass = isService ? 'service' : '';
+            const icon      = isService ? 'fa-concierge-bell' : 'fa-box';
+            const stockInfo = !isService
+                ? `<span class="catalogue-badge-stock"><i class="fas fa-cubes me-1"></i>${art.stock ?? 0}</span>`
+                : `<span class="catalogue-badge-stock text-primary">Service</span>`;
+
+            return `
+            <div class="article-result-item" onclick="ajouterArticleCreance(${art.id}, ${JSON.stringify(art.nom).replace(/</g,'&lt;')}, '${art.type_article}', ${art.prix_vente}, ${!isService ? art.stock : 9999})">
+                <div class="art-icon ${iconClass}">
+                    <i class="fas ${icon}"></i>
+                </div>
+                <div class="art-info">
+                    <div class="art-name">${escapeHtml(art.nom)}</div>
+                    <div class="art-meta">${art.categorie_nom} &bull; ${stockInfo}</div>
+                </div>
+                <div class="art-price">${formatCurrency(art.prix_vente)}<small class="text-muted fw-normal"> F</small></div>
+            </div>`;
+        }).join('');
+    }
+
+    // ─── Panier créance ──────────────────────────────────────────
+    function ajouterArticleCreance(articleId, nom, type, prixVente, stock) {
+        // Vérifier si déjà dans le panier
+        const existing = creanceLignes.find(l => l.article_id === articleId);
+        if (existing) {
+            // Incrémenter la quantité si stock disponible
+            if (type === 'article' && existing.quantite >= stock) {
+                showToastCreance(`Stock insuffisant pour "${nom}" (max: ${stock})`, 'warning');
+                return;
+            }
+            existing.quantite += 1;
+        } else {
+            if (type === 'article' && stock <= 0) {
+                showToastCreance(`"${nom}" est en rupture de stock`, 'warning');
+                return;
+            }
+            creanceLignes.push({
+                article_id: articleId,
+                nom: nom,
+                type: type,
+                prix_unitaire: parseFloat(prixVente),
+                quantite: 1,
+                stock: stock
+            });
+        }
+        renderPanier();
+        showToastCreance(`${nom} ajouté`, 'success');
+    }
+
+    function supprimerLigneCreance(articleId) {
+        creanceLignes = creanceLignes.filter(l => l.article_id !== articleId);
+        renderPanier();
+    }
+
+    function updateQteCreance(articleId, newQte) {
+        const ligne = creanceLignes.find(l => l.article_id === articleId);
+        if (!ligne) return;
+        const q = Math.max(1, parseInt(newQte) || 1);
+        if (ligne.type === 'article' && q > ligne.stock) {
+            showToastCreance(`Stock max: ${ligne.stock}`, 'warning');
+            renderPanier(); // Reset
+            return;
+        }
+        ligne.quantite = q;
+        updateCreanceTotalDisplay();
+    }
+
+    function updatePrixCreance(articleId, newPrix) {
+        const ligne = creanceLignes.find(l => l.article_id === articleId);
+        if (!ligne) return;
+        ligne.prix_unitaire = Math.max(0, parseFloat(newPrix) || 0);
+        updateCreanceTotalDisplay();
+    }
+
+    function getCreanceTotal() {
+        return creanceLignes.reduce((s, l) => s + l.prix_unitaire * l.quantite, 0);
+    }
+
+    function updateCreanceTotalDisplay() {
+        const total = getCreanceTotal();
+        const display = document.getElementById('creanceTotalDisplay');
+        const bar     = document.getElementById('creanceTotalBar');
+        if (display) display.textContent = formatCurrency(total) + ' FCFA';
+        if (bar) bar.style.display = creanceLignes.length > 0 ? 'flex' : 'none';
+
+        // Mettre à jour les sous-totaux dans le DOM
+        creanceLignes.forEach(l => {
+            const el = document.getElementById(`soustotal_${l.article_id}`);
+            if (el) el.textContent = formatCurrency(l.prix_unitaire * l.quantite) + ' F';
+        });
+    }
+
+    function renderPanier() {
+        const container = document.getElementById('creanceLignesContainer');
+        const empty     = document.getElementById('creancePanierEmpty');
+        const countEl   = document.getElementById('creancePanierCount');
+
+        const total = creanceLignes.reduce((s, l) => s + l.quantite, 0);
+        countEl.textContent = total > 0 ? `${total} article${total > 1 ? 's' : ''}` : '0 article';
+
+        if (creanceLignes.length === 0) {
+            empty.style.display = 'flex';
+            container.innerHTML = '';
+            updateCreanceTotalDisplay();
+            return;
+        }
+
+        empty.style.display = 'none';
+        container.innerHTML = creanceLignes.map(l => {
+            const isService = l.type === 'service';
+            const sousTotal = l.prix_unitaire * l.quantite;
+            const typeBadge = isService
+                ? '<span class="ligne-type-badge bg-primary-subtle text-primary">Service</span>'
+                : '<span class="ligne-type-badge bg-warning-subtle text-warning-emphasis">Article</span>';
+
+            return `
+            <div class="creance-ligne-item">
+                <div class="ligne-nom" title="${escapeHtml(l.nom)}">${escapeHtml(l.nom)}</div>
+                ${typeBadge}
+                <div class="d-flex align-items-center gap-1" title="Quantité">
+                    <small class="text-muted" style="font-size:0.7rem;">x</small>
+                    <input type="number" value="${l.quantite}" min="1"
+                        ${l.type === 'article' ? `max="${l.stock}"` : ''}
+                        style="width:52px;"
+                        onchange="updateQteCreance(${l.article_id}, this.value)"
+                        title="Quantité">
+                </div>
+                <div class="d-flex align-items-center gap-1" title="Prix unitaire">
+                    <input type="number" value="${l.prix_unitaire}" min="0" step="1"
+                        style="width:82px;"
+                        onchange="updatePrixCreance(${l.article_id}, this.value)"
+                        title="Prix unitaire (FCFA)">
+                    <small class="text-muted" style="font-size:0.7rem;">F</small>
+                </div>
+                <div class="ligne-sous-total" id="soustotal_${l.article_id}">${formatCurrency(sousTotal)} F</div>
+                <button type="button" class="btn-remove-ligne" onclick="supprimerLigneCreance(${l.article_id})" title="Retirer">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>`;
+        }).join('');
+
+        updateCreanceTotalDisplay();
+    }
+
+    // ─── Nouveau client inline ───────────────────────────────────
+    function toggleNouveauClientCreance() {
+        document.getElementById('nouveauClientCreanceForm').classList.toggle('d-none');
+    }
+
+    async function creerNouveauClientCreance() {
+        const nom     = document.getElementById('ncNom').value.trim();
+        const tel     = document.getElementById('ncTel').value.trim();
+        const adresse = document.getElementById('ncAdresse').value.trim();
+        if (!nom) { alert('Le nom du client est requis.'); return; }
+
+        try {
+            const resp = await fetch('/vente/api/client/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nom, telephone: tel, adresse })
+            });
+            const data = await resp.json();
+            if (data.success) {
+                const select = document.getElementById('creanceClientSelect');
+                const opt = new Option(`${data.client.nom}${tel ? ' · ' + tel : ''}`, data.client.id);
+                select.add(opt);
+                select.value = data.client.id;
+                toggleNouveauClientCreance();
+                document.getElementById('ncNom').value = '';
+                document.getElementById('ncTel').value = '';
+                document.getElementById('ncAdresse').value = '';
+            } else {
+                alert('Erreur : ' + (data.error || 'Impossible de créer le client.'));
+            }
+        } catch (e) { alert('Erreur réseau.'); }
+    }
+
+    // ─── Valider la créance ──────────────────────────────────────
+    async function validerNouvelleCreance() {
+        const clientId = document.getElementById('creanceClientSelect').value;
+        const note     = document.getElementById('creanceNote').value.trim();
+
+        if (!clientId) {
+            alert('Veuillez sélectionner un client.');
+            document.getElementById('creanceClientSelect').focus();
+            return;
+        }
+        if (creanceLignes.length === 0) {
+            alert('Ajoutez au moins un article ou service.');
+            return;
+        }
+        const total = getCreanceTotal();
+        if (total <= 0) {
+            alert('Le montant total doit être supérieur à 0.');
+            return;
+        }
+
+        const btn = document.getElementById('btnValiderCreance');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Enregistrement...';
+
+        try {
+            const resp = await fetch('/vente/creance/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    client_id: parseInt(clientId),
+                    lignes: creanceLignes.map(l => ({
+                        article_id: l.article_id,
+                        nom: l.nom,
+                        quantite: l.quantite,
+                        prix_unitaire: l.prix_unitaire
+                    })),
+                    note: note
+                })
+            });
+            const data = await resp.json();
+            if (data.success) {
+                nouvelleCreanceModal.hide();
+                window.location.reload();
+            } else {
+                alert('Erreur : ' + (data.error || 'Une erreur est survenue.'));
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-hand-holding-usd me-2"></i>Enregistrer la créance';
+            }
+        } catch (e) {
+            alert('Erreur réseau. Veuillez réessayer.');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-hand-holding-usd me-2"></i>Enregistrer la créance';
+        }
+    }
+
+    // ─── Helpers ─────────────────────────────────────────────────
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.appendChild(document.createTextNode(str || ''));
+        return div.innerHTML;
+    }
+
+    let toastTimer = null;
+    function showToastCreance(msg, type) {
+        let toast = document.getElementById('creanceToast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'creanceToast';
+            toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;padding:8px 20px;border-radius:20px;font-weight:600;font-size:0.875rem;box-shadow:0 4px 12px rgba(0,0,0,0.15);transition:opacity 0.3s;';
+            document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.style.background = type === 'success' ? '#22c55e' : '#f59e0b';
+        toast.style.color = 'white';
+        toast.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 1800);
+    }
+</script>
+{% endblock %}
